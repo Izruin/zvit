@@ -82,7 +82,8 @@ const F=[
 {k:"cancel_lumber_m3",l:"Кубів пиломатеріалів"},
 {k:"cancel_chimney_logs",l:"Поліно-сажотрус"}
 ];
-const tg=window.Telegram&&Telegram.WebApp, inTg=!!(tg&&tg.initData);
+// Кнопка-клавіатура бота не передає initData, тож ознака Telegram = відома платформа
+const tg=window.Telegram&&Telegram.WebApp, inTg=!!(tg&&tg.platform&&tg.platform!=="unknown");
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>String(Math.round(n*1000)/1000).replace(".",",");
