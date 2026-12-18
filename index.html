@@ -28,6 +28,7 @@ textarea{min-height:70px;resize:vertical}
 #msg{margin-top:12px;padding:10px;border-radius:10px;background:var(--sec);font-size:14px;display:none}
 #msg.show{display:block}
 #send{display:none;width:100%;min-height:48px;margin-top:16px;border:0;border-radius:12px;background:var(--acc);color:var(--acc-ink);font:600 17px system-ui,sans-serif}
+.zero{width:100%;min-height:44px;margin-top:12px;border:1px dashed var(--mute);border-radius:12px;background:transparent;color:var(--ink);font:500 16px system-ui,sans-serif}
 .out{padding:16px;border-radius:12px;background:var(--sec);margin-top:10px;font-size:15px}
 </style>
 </head>
@@ -47,6 +48,7 @@ textarea{min-height:70px;resize:vertical}
 <div class="grp">Коментар (необов'язково)</div>
 <textarea id="comment" maxlength="300"></textarea>
 <div id="msg"></div>
+<button type="button" id="zero" class="zero">Заповнити порожні поля нулями</button>
 <button id="send" type="submit">Надіслати звіт</button>
 </form>
 <div class="sub" id="ver" style="margin-top:18px;font-size:12px"></div>
@@ -101,7 +103,9 @@ let sched=null;
 const setS=v=>{sched=v;$("g_yes").setAttribute("aria-pressed",v===true);$("g_no").setAttribute("aria-pressed",v===false);check()};
 $("g_yes").addEventListener("click",()=>setS(true));$("g_no").addEventListener("click",()=>setS(false));
 const FK=F.filter(f=>!f.g).map(f=>f.k);
-function load(d){const r=P.v[d];FK.forEach((k,i)=>{const v=r&&r.a?r.a[i]:null;$("f_"+k).value=v==null?"":fmt(v)});
+// У новому звіті продажі (крім дров) і скасування одразу 0: їх рідко заповнюють
+const Z0=FK.filter(k=>(k.startsWith("sold_")&&k!=="sold_firewood_m3")||k.startsWith("cancel_"));
+function load(d){const r=P.v[d];FK.forEach((k,i)=>{const v=r&&r.a?r.a[i]:null;$("f_"+k).value=v==null?(!r&&Z0.includes(k)?"0":""):fmt(v)});
  $("comment").value="";sched=null;setS(r&&typeof r.s==="boolean"?r.s:null)}
 $("date").addEventListener("change",e=>load(e.target.value));
 const num=k=>{const s=$("f_"+k).value.trim().replace(/\s/g,"").replace(",",".");return s===""?NaN:(/^\d+(\.\d+)?$/.test(s)?Number(s):-1)};
@@ -133,10 +137,11 @@ function payload(){
 }
 function send(){if(!check())return;const d=payload();if(inTg){tg.MainButton.showProgress();tg.sendData(d)}else{$("msg").className="show";$("msg").textContent="Поза Telegram звіт не надсилається. Дані: "+d}}
 $("f").addEventListener("input",check);
+$("zero").addEventListener("click",()=>{FK.forEach(k=>{if($("f_"+k).value.trim()==="")$("f_"+k).value="0"});check()});
 $("f").addEventListener("submit",e=>{e.preventDefault();send()});
 if(inTg){tg.ready();tg.expand();tg.MainButton.onClick(send)}
 load($("date").value);
-$("ver").textContent="Форма v3 · "+(tg&&tg.platform||"?")+(inTg?"":" · не Telegram");
+$("ver").textContent="Форма v4 · "+(tg&&tg.platform||"?")+(inTg?"":" · не Telegram");
 }
 </script>
 </body>
