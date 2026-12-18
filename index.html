@@ -49,6 +49,7 @@ textarea{min-height:70px;resize:vertical}
 <div id="msg"></div>
 <button id="send" type="submit">Надіслати звіт</button>
 </form>
+<div class="sub" id="ver" style="margin-top:18px;font-size:12px"></div>
 </main>
 <script>
 {
@@ -83,7 +84,8 @@ const F=[
 {k:"cancel_chimney_logs",l:"Поліно-сажотрус"}
 ];
 // Кнопка-клавіатура бота не передає initData, тож ознака Telegram = відома платформа
-const tg=window.Telegram&&Telegram.WebApp, inTg=!!(tg&&tg.platform&&tg.platform!=="unknown");
+const tg=window.Telegram&&Telegram.WebApp;
+const inTg=!!(tg&&((tg.platform&&tg.platform!=="unknown")||/tgWebApp/.test(location.hash)||window.TelegramWebviewProxy||(window.external&&"notify" in window.external)));
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>String(Math.round(n*1000)/1000).replace(".",",");
@@ -134,6 +136,7 @@ $("f").addEventListener("input",check);
 $("f").addEventListener("submit",e=>{e.preventDefault();send()});
 if(inTg){tg.ready();tg.expand();tg.MainButton.onClick(send)}
 load($("date").value);
+$("ver").textContent="Форма v3 · "+(tg&&tg.platform||"?")+(inTg?"":" · не Telegram");
 }
 </script>
 </body>
