@@ -107,6 +107,7 @@ table.t{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;fo
 .st.man{background:#2a2340;color:#c7b8f5}.st.wait{background:#173040;color:#8fd0f0}
 .sheet td.cm{text-align:left;font-size:13px;color:var(--mut)}
 .t td.warn{color:var(--warn)}
+.t tr.sel td{color:var(--acc2);font-weight:600}
 .ttl{margin:4px 0 12px;font-size:24px;letter-spacing:-.01em}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#123826;color:var(--acc2);border:1px solid #1e5a3c;border-radius:8px;padding:10px 16px;display:none;z-index:10}
 .toast.show{display:block}.toast.bad{background:#3a1c1c;color:#f3a3a3;border-color:#6a2c2c}
@@ -155,7 +156,7 @@ const when = t => { const d = new Date(t); return dd(d) + ' ' + String(d.getHour
 
 const today = kyivToday();
 const S = { user: null, me: null, view: 'zvit', mgr: 'all', dep: 'kyiv', per: 'week', wk: monday(add(today, -1)), mo: today.getMonth(), yr: today.getFullYear(),
-  am: 'all', ap: 'month', managers: [], days: {}, forms: {}, edits: [], bonus: {}, rates: [], payw: {}, users: [], msg: '' };
+  am: 'all', ap: 'month', prod: 'fw', managers: [], days: {}, forms: {}, edits: [], bonus: {}, rates: [], payw: {}, users: [], msg: '' };
 
 const role = () => S.me?.role || 'none';
 const canEdit = () => ['admin','editor'].includes(role());
@@ -349,44 +350,57 @@ function editCell(td) {
 }
 
 // ---------- Аналітика ----------
+const PROD = [
+ { k: 'fw', n: 'Дрова', g: 'дров', u: 'м³', s: [9], c: [16, 17] }, { k: 'pel', n: 'Пелети', g: 'пелет', u: 'т', s: [10], c: [18] },
+ { k: 'bri', n: 'Брикет', g: 'брикету', u: 'т', s: [11], c: [19] }, { k: 'bark', n: 'Кора', g: 'кори', u: 'міш.', s: [12], c: [20] },
+ { k: 'chips', n: 'Тріска', g: 'тріски', u: 'міш.', s: [13], c: [21] }, { k: 'lum', n: 'Пиломатеріали', g: 'пиломатеріалів', u: 'м³', s: [14], c: [22] },
+ { k: 'chim', n: 'Поліна-сажотруси', g: 'полін-сажотрусів', u: 'шт', s: [15], c: [23] }];
+const pSold = (p, r) => r[p.s[0]];
+const pCanc = (p, r) => p.c.every(i => r[i] == null) ? null : p.c.reduce((t, i) => t + (r[i] || 0), 0);
+const pNet = (p, r) => pSold(p, r) == null && pCanc(p, r) == null ? null : (pSold(p, r) || 0) - (pCanc(p, r) || 0);
 function drawAn() {
   S.per = S.ap;
+  const P0 = PROD.find(p => p.k == S.prod) || PROD[0]; S.prod = P0.k;
   const ds = days(), dl = ds.map(iso), mgAll = depMgrs().filter(m => activeIn(m, dl));
   const mks = S.am == 'all' ? mgAll.map(m => m.key) : [S.am];
   let lastI = -1; dl.forEach((d, i) => { if (mgAll.some(m => S.days[key(d, m.key)])) lastI = i; });
   const pdl = prevDays(ds).map(iso).slice(0, lastI + 1);
-  const A = aggr(mks, dl), P = aggr(mks, pdl);
-  const net = r => r[9] == null ? null : (r[9]||0) - (r[16]||0) - (r[17]||0);
+  const A = aggr(mks, dl), P = aggr(mks, pdl), u = P0.u;
   const pname = { week: 'минулого тижня', month: 'минулого місяця', year: 'минулого року' }[S.per];
-  const k = [['Продано дров, м³', A[9], P[9]], ['Чисто після скасувань, м³', net(A), net(P)], ['Ефективних дзвінків', A[0], P[0]], ['Конверсія вхідних, %', calc('c1', A), calc('c1', P)], ['Конверсія по базі, %', calc('c4', A), calc('c4', P)]];
-  const kp = k.map(([l, v, p]) => { const d = v != null && p ? (v - p) / Math.abs(p) * 100 : null;
-    return `<div class="kpi"><div class="l">${l}</div><div class="v">${fmt(v, 1)}</div><div class="d ${d == null ? '' : d >= 0 ? 'up' : 'dn'}">${d == null ? '—' : (d >= 0 ? '▲ ' : '▼ ') + fmt(Math.abs(d), 1) + '% до тих самих днів ' + pname}</div></div>`; }).join('');
-  const rank = mgAll.map(m => [m.name, aggr([m.key], dl)]).sort((a, b) => (b[1][9]||0) - (a[1][9]||0));
-  const mx = Math.max(1, ...rank.map(r => r[1][9] || 0)); const lead = rank[0];
+  const k = [[`Продано, ${u}`, pSold(P0, A), pSold(P0, P)], [`Скасовано, ${u}`, pCanc(P0, A), pCanc(P0, P), 1], [`Чисто після скасувань, ${u}`, pNet(P0, A), pNet(P0, P)],
+    ['Ефективних дзвінків', A[0], P[0]], ['Конверсія вхідних, %', calc('c1', A), calc('c1', P)], ['Конверсія по базі, %', calc('c4', A), calc('c4', P)]];
+  const kp = k.map(([l, v, p, inv]) => { const d = v != null && p ? (v - p) / Math.abs(p) * 100 : null; const good = d == null ? '' : (d >= 0) != !!inv ? 'up' : 'dn';
+    return `<div class="kpi"><div class="l">${l}</div><div class="v">${fmt(v, 1)}</div><div class="d ${good}">${d == null ? '—' : (d >= 0 ? '▲ ' : '▼ ') + fmt(Math.abs(d), 1) + '% до тих самих днів ' + pname}</div></div>`; }).join('');
+  const rank = mgAll.map(m => [m.name, aggr([m.key], dl)]).sort((a, b) => (pSold(P0, b[1]) || 0) - (pSold(P0, a[1]) || 0));
+  const mx = Math.max(1e-9, ...rank.map(r => pSold(P0, r[1]) || 0)); const lead = rank[0];
   const title = S.am == 'all' ? 'Відділ' : (S.managers.find(m => m.key == S.am)?.name || '');
   $('main').innerHTML = `<div class="bar"><select id="am" class="chip" aria-label="Менеджер"><option value="all">Усі менеджери</option>${mgAll.map(m => `<option value="${esc(m.key)}" ${S.am == m.key ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>${periodBar(['week','month','year'])}</div>
-   <h2 class="ttl">${esc(title)}: продано ${fmt(A[9], 1)} м³ дров${S.am == 'all' && lead && lead[1][9] ? `, лідер — ${esc(lead[0])} (${fmt(lead[1][9], 1)} м³)` : ''}</h2>
+   <div class="bar">${PROD.map(p => `<button class="chip ${p.k == S.prod ? 'on' : ''}" data-prod="${p.k}">${p.n}</button>`).join('')}</div>
+   <h2 class="ttl">${esc(title)}: продано ${fmt(pSold(P0, A), 1)} ${u} ${P0.g}${S.am == 'all' && lead && pSold(P0, lead[1]) ? `, лідер — ${esc(lead[0])} (${fmt(pSold(P0, lead[1]), 1)} ${u})` : ''}</h2>
    <div class="kpis">${kp}</div>
-   <div class="grid2"><div class="card"><h3>Продано дров ${S.per == 'year' ? 'по тижнях' : 'по днях'}, м³</h3><svg id="ch1" height="240" role="img" aria-label="Продано дров"></svg></div>
-   <div class="card"><h3>Менеджери: продано дров за період, м³</h3><div class="rank">${rank.map(([n, r]) => `<div data-tip="${esc(n)}: продано ${fmt(r[9])} м³, скасовано ${fmt((r[16]||0) + (r[17]||0))} м³"><span>${esc(n)}</span><i style="width:${(r[9]||0) / mx * 100}%"></i><b>${fmt(r[9], 1)}</b></div>`).join('')}</div></div></div>
-   <div class="grid2"><div class="card"><h3>${S.yr} по місяцях: продано дров, м³</h3><svg id="ch2" height="240" role="img" aria-label="Продано дров по місяцях"></svg></div>
-   <div class="card scroll"><h3>Конверсії й продажі за період</h3><table class="t"><tr><th>Менеджер</th><th>Дзвінки</th><th>Вхідні, %</th><th>База, %</th><th>Пелети, т</th><th>Брикет, т</th></tr>${mgAll.map(m => { const r = aggr([m.key], dl);
-     return `<tr><td>${esc(m.name)}</td><td>${fmt(r[0])}</td><td>${fmt(calc('c1', r), 1)}</td><td>${fmt(calc('c4', r), 1)}</td><td>${fmt(r[10], 1)}</td><td>${fmt(r[11], 1)}</td></tr>`; }).join('')}</table></div></div>`;
+   <div class="grid2"><div class="card"><h3>${P0.n}: продано ${S.per == 'year' ? 'по тижнях' : 'по днях'}, ${u}</h3><svg id="ch1" height="240" role="img" aria-label="Продано по днях"></svg></div>
+   <div class="card"><h3>Менеджери: ${P0.n.toLowerCase()} за період, ${u}</h3><div class="rank">${rank.map(([n, r]) => `<div data-tip="${esc(n)}: продано ${fmt(pSold(P0, r))} ${u}, скасовано ${fmt(pCanc(P0, r))} ${u}"><span>${esc(n)}</span><i style="width:${(pSold(P0, r) || 0) / mx * 100}%"></i><b>${fmt(pSold(P0, r), 1)}</b></div>`).join('')}</div></div></div>
+   <div class="grid2"><div class="card"><h3>${P0.n}: ${S.yr} по місяцях, ${u}</h3><svg id="ch2" height="240" role="img" aria-label="Продано по місяцях"></svg></div>
+   <div class="card scroll"><h3>Усі товари за період${S.am == 'all' ? '' : ': ' + esc(title)}</h3><table class="t"><tr><th>Товар</th><th>Продано</th><th>Скасовано</th><th>Чисто</th></tr>${PROD.map(p => `<tr class="${p.k == S.prod ? 'sel' : ''}"><td>${p.n}, ${p.u}</td><td>${fmt(pSold(p, A), 1)}</td><td>${fmt(pCanc(p, A), 1)}</td><td>${fmt(pNet(p, A), 1)}</td></tr>`).join('')}</table></div></div>
+   <div class="card scroll"><h3>Менеджери за період: дзвінки, конверсії й продажі</h3><table class="t"><tr><th>Менеджер</th><th>Дзвінки</th><th>Вхідні, %</th><th>База, %</th>${PROD.map(p => `<th>${p.n}, ${p.u}</th>`).join('')}</tr>${mgAll.map(m => { const r = aggr([m.key], dl);
+     return `<tr><td>${esc(m.name)}</td><td>${fmt(r[0])}</td><td>${fmt(calc('c1', r), 1)}</td><td>${fmt(calc('c4', r), 1)}</td>${PROD.map(p => `<td>${fmt(pSold(p, r), 1)}</td>`).join('')}</tr>`; }).join('')}</table><p class="note">Продажі в таблиці без урахування скасувань.</p></div>`;
   $('am').onchange = e => { S.am = e.target.value; draw(); };
+  document.querySelectorAll('[data-prod]').forEach(b => b.onclick = () => { S.prod = b.dataset.prod; draw(); });
   bindPeriod();
-  const sold = d => mks.reduce((s, m) => s + (S.days[key(d, m)]?.sold_firewood_m3 != null ? +S.days[key(d, m)].sold_firewood_m3 : 0), 0);
+  const col = FIELDS[P0.s[0]];
+  const sold = d => mks.reduce((t, m) => { const r = S.days[key(d, m)]; return t + (r && r[col] != null ? +r[col] : 0); }, 0);
   let s1;
-  if (S.per == 'year') { s1 = []; for (let w = monday(new Date(S.yr, 0, 1)); w.getFullYear() <= S.yr; w = add(w, 7)) { let v = 0; for (let i = 0; i < 7; i++) v += sold(iso(add(w, i))); s1.push({ l: dd(w), v, t: `тиждень з ${dd(w)}: ${fmt(v)} м³` }); } }
-  else s1 = dl.map(d => { const v = sold(d); return { l: d.slice(8), v, t: `${d.slice(8)}.${d.slice(5, 7)}: ${fmt(v)} м³` }; });
+  if (S.per == 'year') { s1 = []; for (let w = monday(new Date(S.yr, 0, 1)); w.getFullYear() <= S.yr; w = add(w, 7)) { let v = 0; for (let i = 0; i < 7; i++) v += sold(iso(add(w, i))); s1.push({ l: dd(w), v, t: `тиждень з ${dd(w)}: ${fmt(v)} ${u}` }); } }
+  else s1 = dl.map(d => { const v = sold(d); return { l: d.slice(8), v, t: `${d.slice(8)}.${d.slice(5, 7)}: ${fmt(v)} ${u}` }; });
   bars('ch1', s1);
-  const s2 = MON.map((n, i) => { let v = 0; let d = new Date(S.yr, i, 1); while (d.getMonth() == i) { v += sold(iso(d)); d = add(d, 1); } return { l: n.slice(0, 3), v, t: `${n}: ${fmt(v)} м³` }; });
+  const s2 = MON.map((n, i) => { let v = 0; let d = new Date(S.yr, i, 1); while (d.getMonth() == i) { v += sold(iso(d)); d = add(d, 1); } return { l: n.slice(0, 3), v, t: `${n}: ${fmt(v)} ${u}` }; });
   bars('ch2', s2);
   tipBind();
 }
 function bars(id, data) {
   const svg = $(id);
   const draw1 = () => { const W = svg.clientWidth, H = 240, pl = 44, pb = 24, pt = 10; if (!W) return;
-    const mx = Math.max(1, ...data.map(d => d.v)); const st = Math.pow(10, Math.floor(Math.log10(mx))); const top = Math.ceil(mx / st) * st;
+    const mx = Math.max(1, ...data.map(d => d.v)); const st = Math.pow(10, Math.floor(Math.log10(mx))) / (mx / Math.pow(10, Math.floor(Math.log10(mx))) < 2 ? 2 : 1); const top = Math.ceil(mx / st) * st;
     const bw = (W - pl) / data.length; let g = '';
     for (let i = 0; i <= 4; i++) { const y = pt + (H - pt - pb) * (1 - i / 4); g += `<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="#26342d"/><text x="${pl - 6}" y="${y + 4}" fill="#8a978f" font-size="11" text-anchor="end">${fmt(top * i / 4)}</text>`; }
     const every = Math.ceil(data.length / 12);
@@ -417,15 +431,18 @@ function drawZp() {
   const rows = mg.map(m => ({ m, p: payFor(m.key, S.wk) }));
   const mon = dl[3].slice(0, 7);
   $('main').innerHTML = `<div class="bar">${periodBar(['week'])}<span class="lock">${ed ? 'Бонуси/штрафи, відгуки, ставку й примітку можна змінити' : 'Лише перегляд'}</span></div>
-   <div class="card scroll" style="padding:0"><table class="t"><tr><th>Менеджер</th><th>Чисто м³</th><th>ЗП по продажах</th><th>Ставка</th><th>Надбавка</th><th>Скасування надбавки</th><th>Бонуси/штрафи</th><th>Відгуків</th><th>ЗП</th><th>У таблиці</th><th>Примітка</th></tr>
-   ${rows.map(({ m, p }) => { const k = esc(m.key); const diff = p.sheet != null && Math.abs(p.sheet - p.tot) > 1;
+   <div class="card scroll" style="padding:0"><table class="t"><tr><th>Менеджер</th><th>ЗП по продажах</th><th>Ставка</th><th>Надбавка</th><th>Скасування надбавки</th><th>Бонуси/штрафи</th><th>Відгуків</th><th>ЗП</th><th>Примітка</th></tr>
+   ${rows.map(({ m, p }) => { const k = esc(m.key);
      const inp = (f, v, w) => ed ? `<input data-pw="${k}|${f}" ${f == 'note' ? '' : 'inputmode="decimal"'} value="${esc(v ?? '')}" style="width:${w}">` : esc(f == 'note' ? v : money(v));
-     return `<tr><td>${esc(m.name)}</td><td>${fmt(p.net)}</td><td>${money(p.sales)}</td><td>${inp('base', p.base, '6em')}</td><td>${money(p.nad)}</td><td>${money(p.sk)}</td><td>${inp('bonus_fine', p.bf, '6em')}</td><td>${inp('reviews', p.rv, '4em')}</td><td><b>${money(p.tot)}</b></td><td class="${diff ? 'warn' : ''}" ${diff ? `title="Розрахунок відрізняється від таблиці на ${money(p.tot - p.sheet)} грн"` : ''}>${p.sheet == null ? '—' : money(p.sheet)}</td><td style="text-align:left">${inp('note', p.note, '14em')}</td></tr>`; }).join('')}
-   <tfoot><tr><td>Разом</td><td>${fmt(rows.reduce((s, x) => s + x.p.net, 0))}</td><td colspan="6"></td><td>${money(rows.reduce((s, x) => s + x.p.tot, 0))}</td><td>${money(rows.reduce((s, x) => s + (x.p.sheet || 0), 0))}</td><td></td></tr></tfoot></table></div>
+     return `<tr><td>${esc(m.name)}</td><td>${money(p.sales)}</td><td>${inp('base', p.base, '6em')}</td><td>${money(p.nad)}</td><td>${money(p.sk)}</td><td>${inp('bonus_fine', p.bf, '6em')}</td><td>${inp('reviews', p.rv, '4em')}</td><td><b>${money(p.tot)}</b></td><td style="text-align:left">${inp('note', p.note, '14em')}</td></tr>`; }).join('')}
+   <tfoot><tr><td>Разом</td><td>${money(rows.reduce((s, x) => s + x.p.sales, 0))}</td><td colspan="5"></td><td>${money(rows.reduce((s, x) => s + x.p.tot, 0))}</td><td></td></tr></tfoot></table></div>
+   <div class="card scroll" style="margin-top:16px"><h3>Продажі за тиждень, що йдуть у ЗП (чисто, після скасувань)</h3><table class="t"><tr><th>Менеджер</th>${PROD.map(p => `<th>${p.n}, ${p.u}</th>`).join('')}</tr>
+   ${rows.map(({ m }) => { const r = aggr([m.key], dl); return `<tr><td>${esc(m.name)}</td>${PROD.map(p => `<td title="продано ${fmt(pSold(p, r))}, скасовано ${fmt(pCanc(p, r))}">${fmt(pNet(p, r))}</td>`).join('')}</tr>`; }).join('')}
+   <tfoot><tr><td>Разом</td>${PROD.map(p => `<td>${fmt(pNet(p, aggr(rows.map(x => x.m.key), dl)))}</td>`).join('')}</tr></tfoot></table><p class="note">Наведіть на число, щоб побачити продано й скасовано окремо.</p></div>
    <div class="grid2" style="margin-top:16px"><div class="card scroll"><h3>Оцінка за ${MON[+mon.slice(5) - 1].toLowerCase()} (надбавка до ставки за м³)</h3><table class="t"><tr><th>Менеджер</th><th>Оцінка</th><th>За м³</th></tr>
    ${mg.map(m => { const b = S.bonus[m.key + '|' + mon] || 0; const R = S.rates.filter(r => r.valid_from <= dl[0]).pop() || {};
      return `<tr><td>${esc(m.name)}</td><td>${ed ? `<select data-bm="${esc(m.key)}">${[0, 7, 13].concat([0, 7, 13].includes(b) ? [] : [b]).map(x => `<option ${x == b ? 'selected' : ''}>${x}</option>`).join('')}</select>` : b}</td><td>${(+R.firewood || 0) + b}</td></tr>`; }).join('')}</table></div>
-   <div class="card"><h3>Як рахується</h3><p class="note">Як у Google-таблиці: продажі = чисті м³ × ставка за м³ + пелети т × ${S.rates.at(-1)?.pellets} + брикет т × ${S.rates.at(-1)?.briquettes} + кора міш. × ${S.rates.at(-1)?.bark} + тріска міш. × ${S.rates.at(-1)?.chips} + пиломатеріали м³ × ${S.rates.at(-1)?.lumber} + поліна × ${S.rates.at(-1)?.chimney}; плюс ставка за тиждень; надбавка = продані м³ × оцінка місяця того дня; скасування знімає надбавку (попередній місяць за його оцінкою); плюс бонуси/штрафи і відгуки × ${S.rates.at(-1)?.review} грн. Ставки з ${S.rates.at(-1)?.valid_from ? dd(pd(S.rates.at(-1).valid_from)) + '.' + S.rates.at(-1).valid_from.slice(0, 4) : '—'}. Колонка «У таблиці» = ЗП з Google-таблиці за 2026 рік; жовтим, де вона відрізняється від розрахунку (у таблиці були ручні суми й окремі формули).</p></div></div>`;
+   <div class="card"><h3>Як рахується</h3><p class="note">Як у Google-таблиці: продажі = чисті м³ × ставка за м³ + пелети т × ${S.rates.at(-1)?.pellets} + брикет т × ${S.rates.at(-1)?.briquettes} + кора міш. × ${S.rates.at(-1)?.bark} + тріска міш. × ${S.rates.at(-1)?.chips} + пиломатеріали м³ × ${S.rates.at(-1)?.lumber} + поліна × ${S.rates.at(-1)?.chimney}; плюс ставка за тиждень; надбавка = продані м³ × оцінка місяця того дня; скасування знімає надбавку (попередній місяць за його оцінкою); плюс бонуси/штрафи і відгуки × ${S.rates.at(-1)?.review} грн. Ставки з ${S.rates.at(-1)?.valid_from ? dd(pd(S.rates.at(-1).valid_from)) + '.' + S.rates.at(-1).valid_from.slice(0, 4) : '—'}. </p></div></div>`;
   bindPeriod();
   document.querySelectorAll('[data-pw]').forEach(i => i.onchange = async () => {
     const [mk, f] = i.dataset.pw.split('|'); const wks = iso(S.wk);
