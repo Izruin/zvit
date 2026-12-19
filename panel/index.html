@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Звітність відділу продажів</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1512;--p1:#151d19;--p2:#1c2822;--line:#26342d;--ink:#eef3ef;--mut:#8a978f;--dim:#5d6a63;--acc:#00895a;--acc2:#7fdcaa;--bar:#2fbf7f;--warn:#f2a600;--bad:#eb6263}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.scroll{overflow-x:auto}
+a{color:var(--acc2)}
+.demo{background:#1d1a10;color:#e9d9a6;font-size:13px;padding:8px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.demo b{font-weight:600}
+.demo button{background:transparent;border:1px solid #5a4e2a;border-radius:6px;padding:4px 10px;cursor:pointer;min-height:32px}
+.demo button.on{background:#e9d9a6;color:#1d1a10;border-color:#e9d9a6}
+header{background:var(--acc);padding:12px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em;flex:1 1 auto}
+header .who{font-size:14px;opacity:.9}
+nav{display:flex;gap:4px;background:var(--p1);padding:0 12px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav a{color:var(--mut);text-decoration:none;padding:12px 14px;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+nav a.on{color:var(--ink);border-color:var(--acc2)}
+main{max-width:1400px;margin:0 auto;padding:16px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.chip{background:var(--p1);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;min-height:36px;white-space:nowrap}
+.chip.on{background:var(--acc2);color:#0f1512;border-color:var(--acc2);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:var(--p1);border:0;padding:6px 12px;cursor:pointer;min-height:36px}
+.seg button.on{background:var(--p2);color:var(--acc2);font-weight:600}
+.nav2{display:flex;align-items:center;gap:8px}
+.nav2 button{background:var(--p1);border:1px solid var(--line);border-radius:8px;width:36px;height:36px;cursor:pointer}
+.nav2 span{font-weight:600;min-width:11em;text-align:center}
+.grow{flex:1}
+.note{color:var(--mut);font-size:13px}
+table.sheet{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.sheet th,.sheet td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+.sheet th{font-weight:600;color:var(--mut);font-size:13px;background:var(--p1);position:sticky;top:0}
+.sheet th.today{color:var(--acc2)}
+.sheet td:first-child,.sheet th:first-child{text-align:left;position:sticky;left:0;background:var(--bg);z-index:1;min-width:15em}
+.sheet th:first-child{background:var(--p1);z-index:2}
+.sheet tr.sec td{background:var(--p2);color:var(--acc2);font-weight:700;text-align:left}
+.sheet tr.sec td:first-child{background:var(--p2)}
+.sheet tr.calc td{color:var(--mut);font-style:italic}
+.sheet td.z{color:var(--dim)}
+.sheet td.tot{font-weight:700;background:var(--p1)}
+.sheet td.ed{cursor:cell}
+.sheet td.ed:hover{outline:1px solid var(--acc2);outline-offset:-1px}
+.sheet td.chg{position:relative;color:var(--warn)}
+.sheet td.chg::after{content:"";position:absolute;top:0;right:0;border:5px solid var(--warn);border-left-color:transparent;border-bottom-color:transparent}
+.sheet td input{width:5.5em;background:var(--p2);border:1px solid var(--acc2);border-radius:4px;padding:2px 4px;text-align:right;font-size:16px}
+.st{font-size:12px;font-weight:600;border-radius:4px;padding:2px 6px;display:inline-block}
+.st.ok{background:#123826;color:var(--acc2)}.st.imp{background:#1f2a35;color:#9cc4ee}.st.no{background:#3a1c1c;color:#f3a3a3}.st.ed{background:#3a3010;color:#f5cf6b}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 0;font-size:13px;color:var(--mut)}
+.side{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+@media(max-width:1000px){.side{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--p1);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h3{margin:0 0 10px;font-size:15px;color:var(--acc2)}
+.hist{list-style:none;margin:0;padding:0;font-size:13px}
+.hist li{padding:8px 0;border-bottom:1px solid var(--line)}
+.hist li span{color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--p1);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi .l{color:var(--mut);font-size:13px}
+.kpi .v{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.kpi .d{font-size:13px}
+.up{color:var(--acc2)}.dn{color:#f3a3a3}
+.grid2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;margin-bottom:16px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%}
+.tip{position:fixed;pointer-events:none;background:#0a0f0d;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;display:none;z-index:9;white-space:nowrap}
+.rank{display:grid;gap:6px}
+.rank div{display:grid;grid-template-columns:7em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px}
+.rank i{display:block;height:14px;background:var(--bar);border-radius:0 4px 4px 0}
+.rank b{text-align:right;font-variant-numeric:tabular-nums}
+.rank div:hover i{filter:brightness(1.25)}
+table.t{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+.t th,.t td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}
+.t th{color:var(--mut);font-weight:600;font-size:13px}
+.t th:first-child,.t td:first-child{text-align:left}
+.t tfoot td{font-weight:700}
+.t input{width:6em;background:var(--p2);border:1px solid var(--line);border-radius:4px;padding:3px 6px;text-align:right;font-size:16px}
+.t select{background:var(--p2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:15px}
+.btn{background:var(--acc);border:0;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer;min-height:40px}
+.btn.g{background:var(--p2);border:1px solid var(--line)}
+.form{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.form input,.form select{background:var(--p2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px;min-height:40px}
+.login{max-width:380px;margin:60px auto;background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:28px}
+.login h2{margin:0 0 4px;font-size:24px}
+.login label{display:block;font-size:13px;color:var(--mut);margin:14px 0 4px}
+.login input{width:100%;background:var(--p2);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:16px}
+.login .btn{width:100%;margin-top:18px}
+.plan h2{font-size:22px;margin:4px 0 10px}
+.plan h3{color:var(--acc2);margin:22px 0 8px;font-size:17px}
+.plan p,.plan li{max-width:75ch}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.steps .card b{display:block;margin-bottom:4px}
+.lock{color:var(--mut);font-size:13px;margin-left:auto}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+@media(max-width:600px){.sheet td:first-child,.sheet th:first-child{min-width:9em;max-width:9em;white-space:normal;font-size:13px}header h1{font-size:17px}.kpi .v{font-size:24px}}
+
+.lnk{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;padding:0 4px;font-size:13px;opacity:.9}
+.sheet .lnk{color:var(--acc2);font-size:12px;padding:0}
+.st.man{background:#2a2340;color:#c7b8f5}.st.wait{background:#173040;color:#8fd0f0}
+.sheet td.cm{text-align:left;font-size:13px;color:var(--mut)}
+.t td.warn{color:var(--warn)}
+.ttl{margin:4px 0 12px;font-size:24px;letter-spacing:-.01em}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#123826;color:var(--acc2);border:1px solid #1e5a3c;border-radius:8px;padding:10px 16px;display:none;z-index:10}
+.toast.show{display:block}.toast.bad{background:#3a1c1c;color:#f3a3a3;border-color:#6a2c2c}
+button:disabled{opacity:.6}
+</style>
+</head>
+<body>
+<header><h1>Звітність відділу продажів</h1><span class="who" id="who"></span></header>
+<nav id="nav"></nav>
+<main id="main"><p class="note">Завантаження…</p></main>
+<div class="tip" id="tip"></div><div class="toast" id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+<script>
+{
+const CFG = { url: 'https://avcgoyvahrebupwzbegw.supabase.co', key: 'sb_publishable_XlZ5dvA5UE9GqbqH9r2Y2Q_Guqc-C4M' };
+const FIELDS = ['effective_calls','incoming','targeted','orders','out_of_stock','targeted_bark','orders_bark','base_targeted','base_orders',
+ 'sold_firewood_m3','sold_pellets_t','sold_briquettes_t','sold_bark_bags','sold_chips_bags','sold_lumber_m3','sold_chimney_logs',
+ 'cancel_firewood_this_m3','cancel_firewood_prev_m3','cancel_pellets_t','cancel_briquettes_t','cancel_bark_bags','cancel_chips_bags','cancel_lumber_m3','cancel_chimney_logs'];
+const LAYOUT = [
+ ['Дзвінки і заявки'],
+ [0,'Ефективних дзвінків'],[1,'К-сть вхідних'],[2,'К-сть цільових'],[3,'К-сть замовлень'],[4,'Немає в наявності'],[5,'К-сть цільових (кора)'],[6,'К-сть замовлень (кора)'],
+ ['c1','Конверсія по вхідним загальна, %'],['c2','Конверсія по вхідним тверде паливо, %'],['c3','Конверсія по вхідним кора, %'],
+ ['База'],[7,'К-сть цільових в базу'],[8,'К-сть замовлень з бази'],['c4','Конверсія по базі, %'],
+ ['Продано'],[9,'Продано дров, м³'],[10,'Продано тон пелет'],[11,'Продано тон брикет'],[12,'Продано мішків кори'],[13,'Продано мішків тріски'],[14,'Продано кубів пиломатеріалів'],[15,'Продано полін-сажотрусів'],
+ ['Скасовано'],[16,'Скасовано кубів дров цей місяць'],[17,'Скасовано кубів дров попередній'],[18,'Скасовано тон пелет'],[19,'Скасовано тон брикет'],[20,'Скасовано мішків кори'],[21,'Скасовано мішків тріски'],[22,'Скасовано кубів пиломатеріалів'],[23,'Скасовано полін-сажотрусів'],
+ ['Інше'],['comment','Коментар']];
+const LABEL = Object.fromEntries(LAYOUT.filter(f => typeof f[0] == 'number').map(f => [FIELDS[f[0]], f[1]]));
+LABEL.comment = 'Коментар'; LABEL['*'] = 'День';
+const ROLES = { admin: 'Адміністратор: правка + доступи', editor: 'Правка і доповнення', viewer: 'Перегляд, аналітика, ЗП', viewer_nopay: 'Перегляд і аналітика без ЗП', none: 'Немає доступу' };
+const MON = ['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
+const DW = ['нд','пн','вт','ср','чт','пт','сб'];
+
+const sb = window.supabase.createClient(CFG.url, CFG.key);
+const $ = i => document.getElementById(i);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+const pd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const dd = d => String(d.getDate()).padStart(2,'0') + '.' + String(d.getMonth()+1).padStart(2,'0');
+const add = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const monday = d => add(d, -((d.getDay()+6) % 7));
+const kyivToday = () => pd(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv' }).format(new Date()));
+const fmt = (v, p) => v == null || isNaN(v) ? '—' : ((Math.round(v*(p?10:1000))/(p?10:1000)) || 0).toLocaleString('uk-UA');
+const money = v => v == null || isNaN(v) ? '—' : Math.round(v).toLocaleString('uk-UA');
+const when = t => { const d = new Date(t); return dd(d) + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
+
+const today = kyivToday();
+const S = { user: null, me: null, view: 'zvit', mgr: 'all', dep: 'kyiv', per: 'week', wk: monday(add(today, -1)), mo: today.getMonth(), yr: today.getFullYear(),
+  am: 'all', ap: 'month', managers: [], days: {}, forms: {}, edits: [], bonus: {}, rates: [], payw: {}, users: [], msg: '' };
+
+const role = () => S.me?.role || 'none';
+const canEdit = () => ['admin','editor'].includes(role());
+const canPay = () => ['admin','editor','viewer'].includes(role());
+const key = (d, m) => d + '|' + m;
+
+function toast(t, bad) { const el = $('toast'); el.textContent = t; el.className = 'toast show' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => el.className = 'toast', 3500); }
+
+async function all(q) {               // читає всі сторінки (Supabase віддає до 1000 рядків за раз)
+  const out = [];
+  for (let i = 0; ; i += 1000) {
+    const { data, error } = await q().range(i, i + 999);
+    if (error) throw error;
+    out.push(...data);
+    if (data.length < 1000) return out;
+  }
+}
+
+async function loadAll() {
+  $('main').innerHTML = '<p class="note">Завантаження даних…</p>';
+  const { data: me } = await sb.from('app_users').select('*').eq('user_id', S.user.id).maybeSingle();
+  S.me = me || { role: 'none' };
+  if (role() == 'none') { draw(); return; }
+  const [mg, days] = await Promise.all([
+    all(() => sb.from('managers').select('*').order('sort')),
+    all(() => sb.from('report_days').select('*').gte('report_date', '2025-12-29').order('report_date'))]);
+  S.managers = mg; S.days = {};
+  days.forEach(r => S.days[key(r.report_date, r.manager_key)] = r);
+  if (canEdit()) {
+    const f = await all(() => sb.from('daily_reports').select('report_date,manager_key,version,submitted_at').gte('report_date', iso(add(today, -40))));
+    S.forms = {}; f.forEach(r => S.forms[key(r.report_date, r.manager_key)] = r);
+  }
+  if (canPay()) {
+    const [b, r, w] = await Promise.all([all(() => sb.from('bonus_month').select('*')), all(() => sb.from('pay_rates').select('*').order('valid_from')), all(() => sb.from('pay_week').select('*'))]);
+    S.bonus = {}; b.forEach(x => S.bonus[x.manager_key + '|' + x.month.slice(0,7)] = +x.bonus);
+    S.rates = r; S.payw = {}; w.forEach(x => S.payw[x.manager_key + '|' + x.week_start] = x);
+  }
+  if (role() == 'admin') S.users = await all(() => sb.from('app_users').select('*').order('created_at'));
+  const deps = [...new Set(S.managers.map(m => m.department))];
+  if (!deps.includes(S.dep)) S.dep = deps[0] || 'kyiv';
+  draw();
+}
+
+async function loadEdits(from, to, mk) {
+  let q = sb.from('report_edits').select('*').gte('report_date', from).lte('report_date', to).order('at', { ascending: false }).limit(60);
+  if (mk != 'all') q = q.eq('manager_key', mk);
+  const { data } = await q;
+  return data || [];
+}
+
+// ---------- значення ----------
+const depMgrs = () => S.managers.filter(m => m.department == S.dep);
+const activeIn = (m, dl) => dl.some(d => (!m.active_from || d >= m.active_from) && (!m.active_to || d <= m.active_to)) || dl.some(d => S.days[key(d, m.key)]);
+const rowOf = (d, mk) => { const r = S.days[key(d, mk)]; return r ? FIELDS.map(f => r[f] == null ? null : +r[f]) : Array(24).fill(null); };
+const sumRows = rs => { const a = Array(24).fill(0); let any = false; rs.forEach(r => r.forEach((x, i) => { if (x != null) { a[i] += x; any = true; } })); return any ? a : Array(24).fill(null); };
+const aggr = (mks, dl) => sumRows(mks.flatMap(m => dl.map(d => rowOf(d, m))));
+const calc = (k, r) => { const q = (a, b) => b ? a/b*100 : null;
+  if (k == 'c1') return q(r[3], r[2]); if (k == 'c2') return q((r[3]||0) - (r[6]||0), (r[2]||0) - (r[5]||0));
+  if (k == 'c3') return q(r[6], r[5]); if (k == 'c4') return q(r[8], r[7]); };
+function days() {
+  const o = [];
+  if (S.per == 'week') for (let i = 0; i < 7; i++) o.push(add(S.wk, i));
+  else if (S.per == 'month') { let d = new Date(S.yr, S.mo, 1); while (d.getMonth() == S.mo) { o.push(d); d = add(d, 1); } }
+  else { let d = new Date(S.yr, 0, 1); while (d.getFullYear() == S.yr) { o.push(d); d = add(d, 1); } }
+  return o;
+}
+function prevDays(dl) {
+  if (S.per == 'week') return dl.map(d => add(d, -7));
+  if (S.per == 'month') { const o = []; let d = new Date(S.yr, S.mo - 1, 1); const m = d.getMonth(); while (d.getMonth() == m) { o.push(d); d = add(d, 1); } return o; }
+  const o = []; let d = new Date(S.yr - 1, 0, 1); while (d.getFullYear() == S.yr - 1) { o.push(d); d = add(d, 1); } return o;
+}
+
+// ---------- каркас ----------
+const TABS = [['zvit','Звіт'],['analityka','Аналітика'],['zp','ЗП'],['dostup','Доступи']];
+function draw() {
+  if (!S.user) return drawLogin();
+  $('who').innerHTML = `${esc(S.me?.name || S.user.email)} · ${esc((ROLES[role()]||'').split(':')[0])} <button id="pw" class="lnk">пароль</button> <button id="out" class="lnk">вийти</button>`;
+  $('out').onclick = async () => { await sb.auth.signOut(); };
+  $('pw').onclick = drawPassword;
+  if (role() == 'none') { $('nav').innerHTML = ''; $('main').innerHTML = `<div class="login"><h2>Доступ ще не надано</h2><p>Ви увійшли як ${esc(S.user.email)}. Попросіть адміністратора призначити вам роль, потім оновіть сторінку.</p></div>`; return; }
+  const tabs = TABS.filter(t => (t[0] != 'dostup' || role() == 'admin') && (t[0] != 'zp' || canPay()));
+  if (!tabs.some(t => t[0] == S.view)) S.view = 'zvit';
+  const deps = [...new Set(S.managers.map(m => m.department))];
+  $('nav').innerHTML = tabs.map(t => `<a href="#${t[0]}" class="${t[0]==S.view?'on':''}">${t[1]}</a>`).join('') +
+    (deps.length > 1 ? `<select id="dep" class="chip" style="margin:6px 0 6px auto" aria-label="Відділ">${deps.map(d => `<option value="${esc(d)}" ${d==S.dep?'selected':''}>${d=='kyiv'?'Київ':d=='prague'?'Прага':esc(d)}</option>`).join('')}</select>` : '');
+  if ($('dep')) $('dep').onchange = e => { S.dep = e.target.value; S.mgr = 'all'; draw(); };
+  ({ zvit: drawZvit, analityka: drawAn, zp: drawZp, dostup: drawDost })[S.view]();
+}
+function drawLogin() {
+  $('nav').innerHTML = ''; $('who').textContent = '';
+  $('main').innerHTML = `<form class="login" id="lf"><h2>Вхід</h2><div class="note">Звітність відділу продажів</div>
+   <label for="le">Електронна пошта</label><input id="le" type="email" autocomplete="username" required>
+   <label for="lp">Пароль</label><input id="lp" type="password" autocomplete="current-password" required>
+   <button class="btn" type="submit" id="lb">Увійти</button><p class="note" id="lerr"></p></form>`;
+  $('lf').onsubmit = async e => { e.preventDefault(); $('lb').disabled = true; $('lerr').textContent = '';
+    const { error } = await sb.auth.signInWithPassword({ email: $('le').value.trim(), password: $('lp').value });
+    $('lb').disabled = false;
+    if (error) $('lerr').textContent = /invalid/i.test(error.message) ? 'Невірна пошта або пароль.' : 'Помилка входу: ' + error.message; };
+}
+function drawPassword() {
+  $('main').innerHTML = `<form class="login" id="pf"><h2>Новий пароль</h2><label for="p1">Пароль (від 8 символів)</label><input id="p1" type="password" autocomplete="new-password" minlength="8" required>
+   <button class="btn" type="submit">Зберегти</button><button class="btn g" type="button" id="pc" style="width:100%;margin-top:8px">Скасувати</button></form>`;
+  $('pc').onclick = draw;
+  $('pf').onsubmit = async e => { e.preventDefault(); const { error } = await sb.auth.updateUser({ password: $('p1').value });
+    if (error) toast('Не вдалося: ' + error.message, true); else { toast('Пароль змінено'); draw(); } };
+}
+function periodBar(opts = ['week','month']) {
+  const lbl = S.per == 'week' ? dd(S.wk) + ' – ' + dd(add(S.wk, 6)) + '.' + add(S.wk, 6).getFullYear() : S.per == 'month' ? MON[S.mo] + ' ' + S.yr : String(S.yr);
+  const nm = { week: 'Тиждень', month: 'Місяць', year: 'Рік' };
+  return `${opts.length > 1 ? `<div class="seg">${opts.map(o => `<button data-per="${o}" class="${S.per==o?'on':''}">${nm[o]}</button>`).join('')}</div>` : ''}<div class="nav2"><button id="pv" aria-label="Попередній">‹</button><span>${lbl}</span><button id="nx" aria-label="Наступний">›</button></div>`;
+}
+function bindPeriod() {
+  document.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { S.per = b.dataset.per; if (S.view == 'analityka') S.ap = S.per; draw(); });
+  const mv = k => { if (S.per == 'week') { S.wk = add(S.wk, 7*k); } else if (S.per == 'month') { const d = new Date(S.yr, S.mo + k, 1); S.mo = d.getMonth(); S.yr = d.getFullYear(); } else S.yr += k; draw(); };
+  $('pv').onclick = () => mv(-1); $('nx').onclick = () => mv(1);
+}
+
+// ---------- Звіт ----------
+function dayStatus(d, mk) {
+  const r = S.days[key(d, mk)], f = S.forms[key(d, mk)];
+  if (r) { if (r.edited) return ['ed', 'правка']; return { form: ['ok', 'форма ✓'], import: ['imp', 'таблиця'], manual: ['man', 'вручну'] }[r.source] || ['imp', r.source]; }
+  if (f) return ['wait', d >= iso(add(today, -1)) ? 'у формі, о 14:00' : 'у формі'];
+  if (d > iso(today)) return ['', ''];
+  return ['no', 'немає'];
+}
+async function drawZvit() {
+  if (S.per == 'year') S.per = 'month';
+  const ds = days(), dl = ds.map(iso), mg = depMgrs().filter(m => activeIn(m, dl));
+  if (S.mgr != 'all' && !S.managers.some(m => m.key == S.mgr)) S.mgr = 'all';
+  const allv = S.mgr == 'all', mks = allv ? mg.map(m => m.key) : [S.mgr];
+  const R = dl.map(d => allv ? sumRows(mks.map(m => rowOf(d, m))) : rowOf(d, S.mgr));
+  const T = sumRows(R);
+  const mname = allv ? 'Загальний' : (S.managers.find(m => m.key == S.mgr)?.name || S.mgr);
+  const head = `<tr><th>${esc(mname)}</th>${ds.map(d => `<th class="${iso(d)==iso(today)?'today':''}">${DW[d.getDay()]} ${dd(d)}</th>`).join('')}<th>Разом</th></tr>`;
+  const stat = `<tr><td class="note">Статус звіту</td>${dl.map(d => {
+    if (allv) { const n = mks.filter(m => S.days[key(d, m)]).length; return `<td>${d > iso(today) ? '' : `<span class="st ${n==mks.length?'ok':n?'imp':'no'}">${n}/${mks.length}</span>`}</td>`; }
+    const [c, t] = dayStatus(d, S.mgr); const f = S.forms[key(d, S.mgr)];
+    return `<td>${t ? `<span class="st ${c}">${t}</span>` : ''}${canEdit() && f ? `<br><button class="lnk" data-pull="${d}" title="Записати день останньою версією звіту менеджера з форми (версія ${f.version})">${S.days[key(d, S.mgr)] ? 'взяти з форми' : 'записати зараз'}</button>` : ''}</td>`; }).join('')}<td></td></tr>`;
+  const ed = !allv && canEdit();
+  const body = LAYOUT.map(f => {
+    if (f.length == 1) return `<tr class="sec"><td colspan="${ds.length + 2}">${f[0]}</td></tr>`;
+    const [i, l] = f;
+    if (i == 'comment') return allv ? '' : `<tr><td>${l}</td>${dl.map(d => { const c = S.days[key(d, S.mgr)]?.comment;
+      return `<td class="cm ${ed && d <= iso(today) ? 'ed' : ''}" data-d="${d}" data-f="comment" title="${esc(c || '')}">${esc(c ? (c.length > 18 ? c.slice(0, 18) + '…' : c) : '')}</td>`; }).join('')}<td></td></tr>`;
+    const isC = typeof i == 'string';
+    const cells = R.map((r, j) => { const v = isC ? calc(i, r) : r[i]; const d = dl[j];
+      return `<td class="${v ? '' : 'z'} ${!isC && ed && d <= iso(today) ? 'ed' : ''}" data-d="${d}" data-f="${isC ? '' : FIELDS[i]}">${fmt(v, isC)}</td>`; }).join('');
+    const tv = isC ? calc(i, T) : T[i];
+    return `<tr class="${isC ? 'calc' : ''}"><td>${l}</td>${cells}<td class="tot">${fmt(tv, isC)}</td></tr>`;
+  }).join('');
+  $('main').innerHTML = `<div class="bar">${[['all','Загальний'], ...mg.map(m => [m.key, (m.prefix ? m.prefix + ' ' : '') + m.name])].map(([k, n]) => `<button class="chip ${k==S.mgr?'on':''}" data-m="${esc(k)}">${esc(n)}</button>`).join('')}</div>
+   <div class="bar">${periodBar()}<span class="lock">${canEdit() ? (allv ? 'Загальний рахується сам; правка на листі менеджера' : 'Клацніть на число, щоб виправити або внести') : 'Лише перегляд'}</span></div>
+   <div class="side"><div><div class="scroll card" style="padding:0"><table class="sheet">${head}${stat}${body}</table></div>
+   <div class="legend"><span><span class="st ok">форма ✓</span> звіт з бота, записано о 14:00</span><span><span class="st imp">таблиця</span> перенесено з Google-таблиці</span><span><span class="st man">вручну</span> внесено в панелі</span><span><span class="st ed">правка</span> є ручні виправлення</span><span><span class="st wait">у формі</span> звіт є, ще не записано</span><span><span class="st no">немає</span> звіту немає</span></div></div>
+   <div class="card"><h3>Історія правок</h3><ul class="hist" id="hist"><li class="note">Завантаження…</li></ul></div></div>`;
+  document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { S.mgr = b.dataset.m; draw(); });
+  bindPeriod();
+  document.querySelectorAll('[data-pull]').forEach(b => b.onclick = async () => {
+    const { data, error } = await sb.rpc('zvit_pull_form', { p_date: b.dataset.pull, p_key: S.mgr });
+    if (error || data != 'ok') return toast('Не вдалося: ' + (error?.message || data), true);
+    const { data: row } = await sb.from('report_days').select('*').eq('report_date', b.dataset.pull).eq('manager_key', S.mgr).maybeSingle();
+    if (row) S.days[key(row.report_date, row.manager_key)] = row;
+    toast('День записано зі звіту менеджера'); draw(); });
+  document.querySelectorAll('.sheet td.ed').forEach(td => td.onclick = () => editCell(td));
+  const ul = $('hist'); const ev = await loadEdits(dl[0], dl[dl.length - 1], S.mgr);
+  if (!ul.isConnected) return;
+  const nm = k => S.managers.find(m => m.key == k)?.name || k;
+  ul.innerHTML = ev.length ? ev.map(e => `<li>${esc(nm(e.manager_key))} ${esc(dd(pd(e.report_date)))} · ${esc(LABEL[e.field] || e.field)}: ${e.field == '*' ? esc(e.new_value) : `${esc(e.old_value ?? '—')} → ${esc(e.new_value ?? '—')}`}<br><span>${esc(e.by_email)} · ${esc(when(e.at))}</span></li>`).join('') : '<li class="note">За цей період правок немає.</li>';
+}
+function editCell(td) {
+  if (td.querySelector('input')) return;
+  const d = td.dataset.d, f = td.dataset.f, r = S.days[key(d, S.mgr)], cur = r ? r[f] : null;
+  td.innerHTML = `<input ${f == 'comment' ? 'style="width:14em;text-align:left"' : 'inputmode="decimal"'} value="${esc(cur ?? '')}">`;
+  const inp = td.querySelector('input'); inp.focus(); inp.select();
+  let done = false;
+  const finish = async ok => {
+    if (done) return; done = true;
+    if (!ok) return draw();
+    let v = inp.value.trim();
+    if (f != 'comment') { v = v === '' ? null : Number(v.replace(',', '.').replace(/\s/g, '')); if (v !== null && isNaN(v)) { toast('Потрібне число', true); return draw(); } }
+    else if (v === '') v = null;
+    if ((cur == null ? null : f == 'comment' ? cur : +cur) === v) return draw();
+    let res;
+    if (r) res = await sb.from('report_days').update({ [f]: v }).eq('report_date', d).eq('manager_key', S.mgr).select().maybeSingle();
+    else res = await sb.from('report_days').insert({ report_date: d, manager_key: S.mgr, [f]: v }).select().maybeSingle();
+    if (res.error || !res.data) { toast('Не збережено: ' + (res.error?.message || 'немає права'), true); return draw(); }
+    S.days[key(d, S.mgr)] = res.data; toast('Збережено'); draw();
+  };
+  inp.onkeydown = e => { if (e.key == 'Enter') finish(true); if (e.key == 'Escape') finish(false); };
+  inp.onblur = () => finish(true);
+}
+
+// ---------- Аналітика ----------
+function drawAn() {
+  S.per = S.ap;
+  const ds = days(), dl = ds.map(iso), mgAll = depMgrs().filter(m => activeIn(m, dl));
+  const mks = S.am == 'all' ? mgAll.map(m => m.key) : [S.am];
+  let lastI = -1; dl.forEach((d, i) => { if (mgAll.some(m => S.days[key(d, m.key)])) lastI = i; });
+  const pdl = prevDays(ds).map(iso).slice(0, lastI + 1);
+  const A = aggr(mks, dl), P = aggr(mks, pdl);
+  const net = r => r[9] == null ? null : (r[9]||0) - (r[16]||0) - (r[17]||0);
+  const pname = { week: 'минулого тижня', month: 'минулого місяця', year: 'минулого року' }[S.per];
+  const k = [['Продано дров, м³', A[9], P[9]], ['Чисто після скасувань, м³', net(A), net(P)], ['Ефективних дзвінків', A[0], P[0]], ['Конверсія вхідних, %', calc('c1', A), calc('c1', P)], ['Конверсія по базі, %', calc('c4', A), calc('c4', P)]];
+  const kp = k.map(([l, v, p]) => { const d = v != null && p ? (v - p) / Math.abs(p) * 100 : null;
+    return `<div class="kpi"><div class="l">${l}</div><div class="v">${fmt(v, 1)}</div><div class="d ${d == null ? '' : d >= 0 ? 'up' : 'dn'}">${d == null ? '—' : (d >= 0 ? '▲ ' : '▼ ') + fmt(Math.abs(d), 1) + '% до тих самих днів ' + pname}</div></div>`; }).join('');
+  const rank = mgAll.map(m => [m.name, aggr([m.key], dl)]).sort((a, b) => (b[1][9]||0) - (a[1][9]||0));
+  const mx = Math.max(1, ...rank.map(r => r[1][9] || 0)); const lead = rank[0];
+  const title = S.am == 'all' ? 'Відділ' : (S.managers.find(m => m.key == S.am)?.name || '');
+  $('main').innerHTML = `<div class="bar"><select id="am" class="chip" aria-label="Менеджер"><option value="all">Усі менеджери</option>${mgAll.map(m => `<option value="${esc(m.key)}" ${S.am == m.key ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>${periodBar(['week','month','year'])}</div>
+   <h2 class="ttl">${esc(title)}: продано ${fmt(A[9], 1)} м³ дров${S.am == 'all' && lead && lead[1][9] ? `, лідер — ${esc(lead[0])} (${fmt(lead[1][9], 1)} м³)` : ''}</h2>
+   <div class="kpis">${kp}</div>
+   <div class="grid2"><div class="card"><h3>Продано дров ${S.per == 'year' ? 'по тижнях' : 'по днях'}, м³</h3><svg id="ch1" height="240" role="img" aria-label="Продано дров"></svg></div>
+   <div class="card"><h3>Менеджери: продано дров за період, м³</h3><div class="rank">${rank.map(([n, r]) => `<div data-tip="${esc(n)}: продано ${fmt(r[9])} м³, скасовано ${fmt((r[16]||0) + (r[17]||0))} м³"><span>${esc(n)}</span><i style="width:${(r[9]||0) / mx * 100}%"></i><b>${fmt(r[9], 1)}</b></div>`).join('')}</div></div></div>
+   <div class="grid2"><div class="card"><h3>${S.yr} по місяцях: продано дров, м³</h3><svg id="ch2" height="240" role="img" aria-label="Продано дров по місяцях"></svg></div>
+   <div class="card scroll"><h3>Конверсії й продажі за період</h3><table class="t"><tr><th>Менеджер</th><th>Дзвінки</th><th>Вхідні, %</th><th>База, %</th><th>Пелети, т</th><th>Брикет, т</th></tr>${mgAll.map(m => { const r = aggr([m.key], dl);
+     return `<tr><td>${esc(m.name)}</td><td>${fmt(r[0])}</td><td>${fmt(calc('c1', r), 1)}</td><td>${fmt(calc('c4', r), 1)}</td><td>${fmt(r[10], 1)}</td><td>${fmt(r[11], 1)}</td></tr>`; }).join('')}</table></div></div>`;
+  $('am').onchange = e => { S.am = e.target.value; draw(); };
+  bindPeriod();
+  const sold = d => mks.reduce((s, m) => s + (S.days[key(d, m)]?.sold_firewood_m3 != null ? +S.days[key(d, m)].sold_firewood_m3 : 0), 0);
+  let s1;
+  if (S.per == 'year') { s1 = []; for (let w = monday(new Date(S.yr, 0, 1)); w.getFullYear() <= S.yr; w = add(w, 7)) { let v = 0; for (let i = 0; i < 7; i++) v += sold(iso(add(w, i))); s1.push({ l: dd(w), v, t: `тиждень з ${dd(w)}: ${fmt(v)} м³` }); } }
+  else s1 = dl.map(d => { const v = sold(d); return { l: d.slice(8), v, t: `${d.slice(8)}.${d.slice(5, 7)}: ${fmt(v)} м³` }; });
+  bars('ch1', s1);
+  const s2 = MON.map((n, i) => { let v = 0; let d = new Date(S.yr, i, 1); while (d.getMonth() == i) { v += sold(iso(d)); d = add(d, 1); } return { l: n.slice(0, 3), v, t: `${n}: ${fmt(v)} м³` }; });
+  bars('ch2', s2);
+  tipBind();
+}
+function bars(id, data) {
+  const svg = $(id);
+  const draw1 = () => { const W = svg.clientWidth, H = 240, pl = 44, pb = 24, pt = 10; if (!W) return;
+    const mx = Math.max(1, ...data.map(d => d.v)); const st = Math.pow(10, Math.floor(Math.log10(mx))); const top = Math.ceil(mx / st) * st;
+    const bw = (W - pl) / data.length; let g = '';
+    for (let i = 0; i <= 4; i++) { const y = pt + (H - pt - pb) * (1 - i / 4); g += `<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="#26342d"/><text x="${pl - 6}" y="${y + 4}" fill="#8a978f" font-size="11" text-anchor="end">${fmt(top * i / 4)}</text>`; }
+    const every = Math.ceil(data.length / 12);
+    data.forEach((d, i) => { const h = (H - pt - pb) * d.v / top, x = pl + i * bw, w = Math.max(bw - 4, 1), r = Math.min(4, w / 2, h);
+      g += `<g data-tip="${esc(d.t)}"><rect x="${x}" y="${pt}" width="${bw}" height="${H - pt - pb}" fill="transparent"/>${h > 0 ? `<path d="M${x + 2},${H - pb} v${-(h - r)} q0,${-r} ${r},${-r} h${w - 2 * r} q${r},0 ${r},${r} v${h - r} z" fill="#2fbf7f"/>` : ''}</g>`;
+      if (i % every == 0) g += `<text x="${x + bw / 2}" y="${H - 6}" fill="#8a978f" font-size="11" text-anchor="middle">${esc(d.l)}</text>`; });
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g; tipBind(); };
+  const ro = new ResizeObserver(draw1); ro.observe(svg);
+}
+function tipBind() { const tip = $('tip'); document.querySelectorAll('[data-tip]').forEach(el => { el.onmousemove = e => { tip.textContent = el.dataset.tip; tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (e.clientY + 12) + 'px'; }; el.onmouseleave = () => tip.style.display = 'none'; }); }
+
+// ---------- ЗП ----------
+const bonusOf = (mk, d) => S.bonus[mk + '|' + d.slice(0, 7)] || 0;
+function payFor(mk, wk) {
+  const wks = iso(wk), dl = [...Array(7)].map((_, i) => iso(add(wk, i)));
+  const R = (S.rates.filter(r => r.valid_from <= wks).pop()) || S.rates[0] || {};
+  const r = aggr([mk], dl).map(x => x || 0), pw = S.payw[mk + '|' + wks] || {};
+  const sales = (r[9] - r[16] - r[17]) * R.firewood + (r[10] - r[18]) * R.pellets + (r[11] - r[19]) * R.briquettes + (r[12] - r[20]) * R.bark + (r[13] - r[21]) * R.chips + (r[14] - r[22]) * R.lumber + (r[15] - r[23]) * R.chimney;
+  let nad = 0, sk = 0;
+  dl.forEach(d => { const x = rowOf(d, mk), b = bonusOf(mk, d); const pm = new Date(pd(d).getFullYear(), pd(d).getMonth() - 1, 1); const bp = bonusOf(mk, iso(pm));
+    nad += (x[9] || 0) * b; sk -= (x[16] || 0) * b + (x[17] || 0) * bp; });
+  const base = pw.base != null ? +pw.base : +R.base_week, bf = +(pw.bonus_fine || 0), rv = +(pw.reviews || 0);
+  return { net: r[9] - r[16] - r[17], rate: +R.firewood, sales, base, nad, sk, bf, rv, rvSum: rv * R.review, note: pw.note || '', sheet: pw.sheet_total, tot: sales + base + nad + sk + bf + rv * R.review, any: r.some(x => x) };
+}
+function drawZp() {
+  S.per = 'week';
+  const dl = days().map(iso), mg = depMgrs().filter(m => activeIn(m, dl)), ed = canEdit();
+  const rows = mg.map(m => ({ m, p: payFor(m.key, S.wk) }));
+  const mon = dl[3].slice(0, 7);
+  $('main').innerHTML = `<div class="bar">${periodBar(['week'])}<span class="lock">${ed ? 'Бонуси/штрафи, відгуки, ставку й примітку можна змінити' : 'Лише перегляд'}</span></div>
+   <div class="card scroll" style="padding:0"><table class="t"><tr><th>Менеджер</th><th>Чисто м³</th><th>ЗП по продажах</th><th>Ставка</th><th>Надбавка</th><th>Скасування надбавки</th><th>Бонуси/штрафи</th><th>Відгуків</th><th>ЗП</th><th>У таблиці</th><th>Примітка</th></tr>
+   ${rows.map(({ m, p }) => { const k = esc(m.key); const diff = p.sheet != null && Math.abs(p.sheet - p.tot) > 1;
+     const inp = (f, v, w) => ed ? `<input data-pw="${k}|${f}" ${f == 'note' ? '' : 'inputmode="decimal"'} value="${esc(v ?? '')}" style="width:${w}">` : esc(f == 'note' ? v : money(v));
+     return `<tr><td>${esc(m.name)}</td><td>${fmt(p.net)}</td><td>${money(p.sales)}</td><td>${inp('base', p.base, '6em')}</td><td>${money(p.nad)}</td><td>${money(p.sk)}</td><td>${inp('bonus_fine', p.bf, '6em')}</td><td>${inp('reviews', p.rv, '4em')}</td><td><b>${money(p.tot)}</b></td><td class="${diff ? 'warn' : ''}" ${diff ? `title="Розрахунок відрізняється від таблиці на ${money(p.tot - p.sheet)} грн"` : ''}>${p.sheet == null ? '—' : money(p.sheet)}</td><td style="text-align:left">${inp('note', p.note, '14em')}</td></tr>`; }).join('')}
+   <tfoot><tr><td>Разом</td><td>${fmt(rows.reduce((s, x) => s + x.p.net, 0))}</td><td colspan="6"></td><td>${money(rows.reduce((s, x) => s + x.p.tot, 0))}</td><td>${money(rows.reduce((s, x) => s + (x.p.sheet || 0), 0))}</td><td></td></tr></tfoot></table></div>
+   <div class="grid2" style="margin-top:16px"><div class="card scroll"><h3>Оцінка за ${MON[+mon.slice(5) - 1].toLowerCase()} (надбавка до ставки за м³)</h3><table class="t"><tr><th>Менеджер</th><th>Оцінка</th><th>За м³</th></tr>
+   ${mg.map(m => { const b = S.bonus[m.key + '|' + mon] || 0; const R = S.rates.filter(r => r.valid_from <= dl[0]).pop() || {};
+     return `<tr><td>${esc(m.name)}</td><td>${ed ? `<select data-bm="${esc(m.key)}">${[0, 7, 13].concat([0, 7, 13].includes(b) ? [] : [b]).map(x => `<option ${x == b ? 'selected' : ''}>${x}</option>`).join('')}</select>` : b}</td><td>${(+R.firewood || 0) + b}</td></tr>`; }).join('')}</table></div>
+   <div class="card"><h3>Як рахується</h3><p class="note">Як у Google-таблиці: продажі = чисті м³ × ставка за м³ + пелети т × ${S.rates.at(-1)?.pellets} + брикет т × ${S.rates.at(-1)?.briquettes} + кора міш. × ${S.rates.at(-1)?.bark} + тріска міш. × ${S.rates.at(-1)?.chips} + пиломатеріали м³ × ${S.rates.at(-1)?.lumber} + поліна × ${S.rates.at(-1)?.chimney}; плюс ставка за тиждень; надбавка = продані м³ × оцінка місяця того дня; скасування знімає надбавку (попередній місяць за його оцінкою); плюс бонуси/штрафи і відгуки × ${S.rates.at(-1)?.review} грн. Ставки з ${S.rates.at(-1)?.valid_from ? dd(pd(S.rates.at(-1).valid_from)) + '.' + S.rates.at(-1).valid_from.slice(0, 4) : '—'}. Колонка «У таблиці» = ЗП з Google-таблиці за 2026 рік; жовтим, де вона відрізняється від розрахунку (у таблиці були ручні суми й окремі формули).</p></div></div>`;
+  bindPeriod();
+  document.querySelectorAll('[data-pw]').forEach(i => i.onchange = async () => {
+    const [mk, f] = i.dataset.pw.split('|'); const wks = iso(S.wk);
+    let v = i.value.trim(); if (f != 'note') { v = v === '' ? null : Number(v.replace(',', '.').replace(/\s/g, '')); if (v !== null && isNaN(v)) return toast('Потрібне число', true); } else if (v === '') v = null;
+    const { data, error } = await sb.from('pay_week').upsert({ manager_key: mk, week_start: wks, [f]: v, updated_by: S.user.email, updated_at: new Date().toISOString() }, { onConflict: 'manager_key,week_start' }).select().maybeSingle();
+    if (error) return toast('Не збережено: ' + error.message, true);
+    S.payw[mk + '|' + wks] = data; toast('Збережено'); draw(); });
+  document.querySelectorAll('[data-bm]').forEach(s => s.onchange = async () => {
+    const { error } = await sb.from('bonus_month').upsert({ manager_key: s.dataset.bm, month: mon + '-01', bonus: +s.value }, { onConflict: 'manager_key,month' });
+    if (error) return toast('Не збережено: ' + error.message, true);
+    S.bonus[s.dataset.bm + '|' + mon] = +s.value; toast('Збережено'); draw(); });
+}
+
+// ---------- Доступи ----------
+function drawDost() {
+  $('main').innerHTML = `<div class="card scroll"><h3>Хто має доступ</h3><table class="t"><tr><th>Пошта</th><th>Ім'я / посада</th><th>Роль</th></tr>
+   ${S.users.map(u => `<tr><td>${esc(u.email)}</td><td><input data-un="${esc(u.user_id)}" value="${esc(u.name || '')}" style="width:16em;text-align:left"></td><td><select data-ur="${esc(u.user_id)}" ${u.user_id == S.user.id ? 'disabled title="Свою роль змінити не можна"' : ''}>${Object.entries(ROLES).map(([k, l]) => `<option value="${k}" ${u.role == k ? 'selected' : ''}>${l}</option>`).join('')}</select></td></tr>`).join('')}</table>
+   <p class="note">Як додати людину: у Supabase відкрийте Authentication → Users → Add user → Create new user, впишіть пошту й тимчасовий пароль, поставте «Auto Confirm User». Людина з’явиться тут без ролі; оберіть їй роль. Пароль вона змінить сама через «пароль» угорі. Менеджерам доступ не потрібен.</p></div>
+   <div class="card scroll" style="margin-top:16px"><h3>Довідник менеджерів</h3><table class="t"><tr><th>Ключ (як у боті)</th><th>Ім'я</th><th>Префікс</th><th>Відділ</th><th>Працює з</th><th>Працював до</th><th>Порядок</th></tr>
+   ${S.managers.map(m => `<tr><td>${esc(m.key)}</td>${[['name', '9em', 'text'], ['prefix', '4em', 'text'], ['department', '6em', 'text'], ['active_from', '10em', 'date'], ['active_to', '10em', 'date'], ['sort', '4em', 'number']].map(([f, w, t]) => `<td><input type="${t}" data-mg="${esc(m.key)}|${f}" value="${esc(m[f] ?? '')}" style="width:${w};text-align:left"></td>`).join('')}</tr>`).join('')}</table>
+   <form class="form" id="nm"><input id="nk" placeholder="Ключ, напр. IV_Ivan" required aria-label="Ключ"><input id="nn" placeholder="Ім'я" required aria-label="Ім'я"><input id="np" placeholder="Префікс" aria-label="Префікс"><select id="nd" aria-label="Відділ"><option value="kyiv">Київ</option><option value="prague">Прага</option></select><button class="btn">Додати менеджера</button></form>
+   <p class="note">Ключ має збігатися з тим, що використовує бот звітів (як у tg_groups.json), інакше звіти з форми не підтягнуться. Звільненому поставте дату «Працював до»: його дані лишаються в історії.</p></div>`;
+  document.querySelectorAll('[data-ur]').forEach(s => s.onchange = async () => {
+    const { error } = await sb.from('app_users').update({ role: s.value }).eq('user_id', s.dataset.ur);
+    if (error) return toast('Не збережено: ' + error.message, true);
+    S.users.find(u => u.user_id == s.dataset.ur).role = s.value; toast('Роль змінено'); });
+  document.querySelectorAll('[data-un]').forEach(s => s.onchange = async () => {
+    const { error } = await sb.from('app_users').update({ name: s.value.trim() || null }).eq('user_id', s.dataset.un);
+    if (error) return toast('Не збережено: ' + error.message, true); toast('Збережено'); });
+  document.querySelectorAll('[data-mg]').forEach(s => s.onchange = async () => {
+    const [mk, f] = s.dataset.mg.split('|'); let v = s.value.trim(); if (v === '') v = null; if (f == 'sort') v = +v || 100;
+    const { error } = await sb.from('managers').update({ [f]: v }).eq('key', mk);
+    if (error) return toast('Не збережено: ' + error.message, true);
+    Object.assign(S.managers.find(m => m.key == mk), { [f]: v }); toast('Збережено'); });
+  $('nm').onsubmit = async e => { e.preventDefault();
+    const row = { key: $('nk').value.trim(), name: $('nn').value.trim(), prefix: $('np').value.trim(), department: $('nd').value, sort: S.managers.length + 1 };
+    const { data, error } = await sb.from('managers').insert(row).select().maybeSingle();
+    if (error) return toast('Не додано: ' + error.message, true);
+    S.managers.push(data); toast('Менеджера додано'); draw(); };
+}
+
+// ---------- старт ----------
+const route = () => { const h = location.hash.slice(1); if (TABS.some(t => t[0] == h)) { S.view = h; if (S.user) draw(); } };
+addEventListener('hashchange', route);
+S.view = TABS.some(t => t[0] == location.hash.slice(1)) ? location.hash.slice(1) : 'zvit';
+let started = null;
+sb.auth.onAuthStateChange((ev, session) => {
+  const u = session?.user || null;
+  if (u?.id == started && ev != 'SIGNED_OUT') return;
+  started = u?.id || null; S.user = u;
+  setTimeout(() => (u ? loadAll().catch(e => { $('main').innerHTML = `<div class="login"><h2>Не вдалося завантажити дані</h2><p class="note">${esc(e.message || e)}</p></div>`; }) : draw()), 0);
+});
+}
+</script>
+</body>
+</html>
