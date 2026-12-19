@@ -139,6 +139,7 @@ const ROLES = { admin: 'Адміністратор: правка + доступ�
 const MON = ['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
 const DW = ['нд','пн','вт','ср','чт','пт','сб'];
 
+if (!window.supabase) { document.getElementById('main').innerHTML = '<p class="note">Не завантажилась бібліотека входу. Оновіть сторінку (Ctrl+F5); якщо не допоможе, надішліть скрін.</p>'; throw new Error('supabase-js not loaded'); }
 const sb = window.supabase.createClient(CFG.url, CFG.key);
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -470,11 +471,11 @@ function drawDost() {
 const route = () => { const h = location.hash.slice(1); if (TABS.some(t => t[0] == h)) { S.view = h; if (S.user) draw(); } };
 addEventListener('hashchange', route);
 S.view = TABS.some(t => t[0] == location.hash.slice(1)) ? location.hash.slice(1) : 'zvit';
-let started = null;
+let started;
 sb.auth.onAuthStateChange((ev, session) => {
-  const u = session?.user || null;
-  if (u?.id == started && ev != 'SIGNED_OUT') return;
-  started = u?.id || null; S.user = u;
+  const u = session?.user || null, id = u ? u.id : null;
+  if (id === started && ev != 'SIGNED_OUT') return;
+  started = id; S.user = u;
   setTimeout(() => (u ? loadAll().catch(e => { $('main').innerHTML = `<div class="login"><h2>Не вдалося завантажити дані</h2><p class="note">${esc(e.message || e)}</p></div>`; }) : draw()), 0);
 });
 }
