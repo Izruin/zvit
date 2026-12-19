@@ -156,7 +156,7 @@ const when = t => { const d = new Date(t); return dd(d) + ' ' + String(d.getHour
 
 const today = kyivToday();
 const S = { user: null, me: null, view: 'zvit', mgr: 'all', dep: 'kyiv', per: 'week', wk: monday(add(today, -1)), mo: today.getMonth(), yr: today.getFullYear(),
-  am: 'all', ap: 'month', prod: 'fw', managers: [], days: {}, forms: {}, edits: [], bonus: {}, rates: [], payw: {}, users: [], msg: '' };
+  am: 'all', ap: 'month', prod: 'fw', zpv: 'mgr', leaders: [], lrates: [], lweek: {}, managers: [], days: {}, forms: {}, edits: [], bonus: {}, rates: [], payw: {}, users: [], msg: '' };
 
 const role = () => S.me?.role || 'none';
 const canEdit = () => ['admin','editor'].includes(role());
@@ -193,6 +193,8 @@ async function loadAll() {
     const [b, r, w] = await Promise.all([all(() => sb.from('bonus_month').select('*')), all(() => sb.from('pay_rates').select('*').order('valid_from')), all(() => sb.from('pay_week').select('*'))]);
     S.bonus = {}; b.forEach(x => S.bonus[x.manager_key + '|' + x.month.slice(0,7)] = +x.bonus);
     S.rates = r; S.payw = {}; w.forEach(x => S.payw[x.manager_key + '|' + x.week_start] = x);
+    const [ld, lr, lw] = await Promise.all([all(() => sb.from('leaders').select('*').order('sort')), all(() => sb.from('leader_rates').select('*').order('valid_from')), all(() => sb.from('leader_week').select('*'))]).catch(() => [[], [], []]);
+    S.leaders = ld; S.lrates = lr; S.lweek = {}; lw.forEach(x => S.lweek[x.leader_key + '|' + x.week_start] = x);
   }
   if (role() == 'admin') S.users = await all(() => sb.from('app_users').select('*').order('created_at'));
   const deps = [...new Set(S.managers.map(m => m.department))];
@@ -425,12 +427,15 @@ function payFor(mk, wk) {
   const base = pw.base != null ? +pw.base : +R.base_week, bf = +(pw.bonus_fine || 0), rv = +(pw.reviews || 0);
   return { net: r[9] - r[16] - r[17], rate: +R.firewood, sales, base, nad, sk, bf, rv, rvSum: rv * R.review, note: pw.note || '', sheet: pw.sheet_total, tot: sales + base + nad + sk + bf + rv * R.review, any: r.some(x => x) };
 }
+const zpSwitch = () => `<div class="seg"><button data-zpv="mgr" class="${S.zpv == 'mgr' ? 'on' : ''}">Менеджери</button><button data-zpv="lead" class="${S.zpv == 'lead' ? 'on' : ''}">Керівники</button></div>`;
+const bindZpSwitch = () => document.querySelectorAll('[data-zpv]').forEach(b => b.onclick = () => { S.zpv = b.dataset.zpv; draw(); });
 function drawZp() {
+  if (S.zpv == 'lead') return drawZpLead();
   S.per = 'week';
   const dl = days().map(iso), mg = depMgrs().filter(m => activeIn(m, dl)), ed = canEdit();
   const rows = mg.map(m => ({ m, p: payFor(m.key, S.wk) }));
   const mon = dl[3].slice(0, 7);
-  $('main').innerHTML = `<div class="bar">${periodBar(['week'])}<span class="lock">${ed ? 'Бонуси/штрафи, відгуки, ставку й примітку можна змінити' : 'Лише перегляд'}</span></div>
+  $('main').innerHTML = `<div class="bar">${zpSwitch()}${periodBar(['week'])}<span class="lock">${ed ? 'Бонуси/штрафи, відгуки, ставку й примітку можна змінити' : 'Лише перегляд'}</span></div>
    <div class="card scroll" style="padding:0"><table class="t"><tr><th>Менеджер</th><th>ЗП по продажах</th><th>Ставка</th><th>Надбавка</th><th>Скасування надбавки</th><th>Бонуси/штрафи</th><th>Відгуків</th><th>ЗП</th><th>Примітка</th></tr>
    ${rows.map(({ m, p }) => { const k = esc(m.key);
      const inp = (f, v, w) => ed ? `<input data-pw="${k}|${f}" ${f == 'note' ? '' : 'inputmode="decimal"'} value="${esc(v ?? '')}" style="width:${w}">` : esc(f == 'note' ? v : money(v));
@@ -443,7 +448,7 @@ function drawZp() {
    ${mg.map(m => { const b = S.bonus[m.key + '|' + mon] || 0; const R = S.rates.filter(r => r.valid_from <= dl[0]).pop() || {};
      return `<tr><td>${esc(m.name)}</td><td>${ed ? `<select data-bm="${esc(m.key)}">${[0, 7, 13].concat([0, 7, 13].includes(b) ? [] : [b]).map(x => `<option ${x == b ? 'selected' : ''}>${x}</option>`).join('')}</select>` : b}</td><td>${(+R.firewood || 0) + b}</td></tr>`; }).join('')}</table></div>
    <div class="card"><h3>Як рахується</h3><p class="note">Як у Google-таблиці: продажі = чисті м³ × ставка за м³ + пелети т × ${S.rates.at(-1)?.pellets} + брикет т × ${S.rates.at(-1)?.briquettes} + кора міш. × ${S.rates.at(-1)?.bark} + тріска міш. × ${S.rates.at(-1)?.chips} + пиломатеріали м³ × ${S.rates.at(-1)?.lumber} + поліна × ${S.rates.at(-1)?.chimney}; плюс ставка за тиждень; надбавка = продані м³ × оцінка місяця того дня; скасування знімає надбавку (попередній місяць за його оцінкою); плюс бонуси/штрафи і відгуки × ${S.rates.at(-1)?.review} грн. Ставки з ${S.rates.at(-1)?.valid_from ? dd(pd(S.rates.at(-1).valid_from)) + '.' + S.rates.at(-1).valid_from.slice(0, 4) : '—'}. </p></div></div>`;
-  bindPeriod();
+  bindPeriod(); bindZpSwitch();
   document.querySelectorAll('[data-pw]').forEach(i => i.onchange = async () => {
     const [mk, f] = i.dataset.pw.split('|'); const wks = iso(S.wk);
     let v = i.value.trim(); if (f != 'note') { v = v === '' ? null : Number(v.replace(',', '.').replace(/\s/g, '')); if (v !== null && isNaN(v)) return toast('Потрібне число', true); } else if (v === '') v = null;
@@ -454,6 +459,62 @@ function drawZp() {
     const { error } = await sb.from('bonus_month').upsert({ manager_key: s.dataset.bm, month: mon + '-01', bonus: +s.value }, { onConflict: 'manager_key,month' });
     if (error) return toast('Не збережено: ' + error.message, true);
     S.bonus[s.dataset.bm + '|' + mon] = +s.value; toast('Збережено'); draw(); });
+}
+
+// ---------- ЗП керівників ----------
+const LR = [['base', 'Ставка за тиждень'], ['share', 'Частка від надбавок менеджерів'], ['firewood', 'Дрова, за м³'], ['pellets', 'Пелети, за т'], ['briquettes', 'Брикет, за т'],
+  ['bark', 'Кора, за мішок'], ['chips', 'Тріска, за мішок'], ['lumber', 'Пиломатеріали, за м³'], ['chimney', 'Поліна, за шт'], ['review', 'Відгук']];
+function leadPay(L, wk) {
+  const wks = iso(wk), dl = [...Array(7)].map((_, i) => iso(add(wk, i)));
+  const R = S.lrates.filter(r => r.leader_key == L.key && r.valid_from <= wks).pop() || S.lrates.filter(r => r.leader_key == L.key)[0] || {};
+  const mg = S.managers.filter(m => m.department == L.department && activeIn(m, dl));
+  const T = aggr(mg.map(m => m.key), dl);
+  const team = PROD.reduce((t, p) => t + (pNet(p, T) || 0) * (+R[{ fw: 'firewood', pel: 'pellets', bri: 'briquettes', bark: 'bark', chips: 'chips', lum: 'lumber', chim: 'chimney' }[p.k]] || 0), 0);
+  let nad = 0, sk = 0; mg.forEach(m => { const x = payFor(m.key, wk); nad += x.nad; sk += x.sk; });
+  const w = S.lweek[L.key + '|' + wks] || {}, sh = +R.share || 0;
+  const base = w.base != null ? +w.base : +R.base || 0, bf = +(w.bonus_fine || 0), rv = +(w.reviews || 0), pr = +(w.prague || 0), ot = +(w.other || 0);
+  return { R, T, team, nad: nad * sh, sk: sk * sh, base, bf, rv, pr, ot, note: w.note || '', tot: base + nad * sh + sk * sh + team + bf + rv * (+R.review || 0) + pr + ot };
+}
+function drawZpLead() {
+  S.per = 'week';
+  const ed = canEdit(), adm = role() == 'admin', wks = iso(S.wk);
+  const ls = S.leaders.filter(l => !l.active_to || l.active_to >= wks);
+  const rows = ls.map(L => ({ L, p: leadPay(L, S.wk) }));
+  const inp = (k, f, v, w) => ed ? `<input data-lw="${esc(k)}|${f}" ${f == 'note' ? '' : 'inputmode="decimal"'} value="${esc(v ?? '')}" style="width:${w}">` : esc(f == 'note' ? v : money(v));
+  const T = rows[0]?.p.T || Array(24).fill(null);
+  $('main').innerHTML = `<div class="bar">${zpSwitch()}${periodBar(['week'])}<span class="lock">${ed ? 'Ставку, бонуси/штрафи, відгуки, Прагу, інше й примітку можна змінити' : 'Лише перегляд'}</span></div>
+   ${ls.length ? `<div class="card scroll" style="padding:0"><table class="t"><tr><th>Керівник</th><th>Ставка</th><th>Надбавка</th><th>Скасування надбавки</th><th>Від продажів відділу</th><th>Бонуси/штрафи</th><th>Відгуків</th><th>Прага</th><th>Інше</th><th>ЗП</th><th>Примітка</th></tr>
+   ${rows.map(({ L, p }) => `<tr><td>${esc(L.name)}</td><td>${inp(L.key, 'base', p.base, '6em')}</td><td>${money(p.nad)}</td><td>${money(p.sk)}</td><td>${money(p.team)}</td><td>${inp(L.key, 'bonus_fine', p.bf, '6em')}</td><td>${inp(L.key, 'reviews', p.rv, '4em')}</td><td>${inp(L.key, 'prague', p.pr, '6em')}</td><td>${inp(L.key, 'other', p.ot, '6em')}</td><td><b>${money(p.tot)}</b></td><td style="text-align:left">${inp(L.key, 'note', p.note, '14em')}</td></tr>`).join('')}</table></div>` : '<p class="note">Керівників ще не додано.</p>'}
+   <div class="card scroll" style="margin-top:16px"><h3>Продажі відділу за тиждень (чисто, після скасувань)</h3><table class="t"><tr>${PROD.map(p => `<th>${p.n}, ${p.u}</th>`).join('')}</tr><tr>${PROD.map(p => `<td>${fmt(pNet(p, T))}</td>`).join('')}</tr></table></div>
+   <div class="card scroll" style="margin-top:16px"><h3>Ставки керівників (діють з тижня, указаного в рядку)</h3><table class="t"><tr><th>Керівник</th><th>Діє з</th>${LR.map(x => `<th>${x[1]}</th>`).join('')}</tr>
+   ${ls.map(L => { const R = S.lrates.filter(r => r.leader_key == L.key && r.valid_from <= wks).pop() || {};
+     return `<tr><td>${esc(L.name)}</td><td>${R.valid_from ? esc(dd(pd(R.valid_from)) + '.' + R.valid_from.slice(0, 4)) : '—'}</td>${LR.map(([f]) => `<td>${adm ? `<input data-lr="${esc(L.key)}|${f}" inputmode="decimal" value="${esc(R[f] ?? '')}" style="width:5em">` : fmt(R[f])}</td>`).join('')}</tr>`; }).join('')}</table>
+   <p class="note">Як рахується: ставка + частка від надбавок менеджерів (і від скасувань надбавки) + продажі відділу за ставками вище + бонуси/штрафи + відгуки + Прага + інше. ${adm ? 'Зміна ставки діє з поточного тижня (' + esc(dd(S.wk)) + '), попередні тижні рахуються за старими ставками.' : ''}</p>
+   ${adm ? `<form class="form" id="nl"><input id="nln" placeholder="Ім'я керівника" required aria-label="Ім'я керівника"><button class="btn">Додати керівника</button></form><p class="note">Новий керівник отримає ставки, як у першого в списку; змініть їх у таблиці вище.</p>` : ''}</div>`;
+  bindPeriod(); bindZpSwitch();
+  document.querySelectorAll('[data-lw]').forEach(i => i.onchange = async () => {
+    const [lk, f] = i.dataset.lw.split('|');
+    let v = i.value.trim(); if (f != 'note') { v = v === '' ? null : Number(v.replace(',', '.').replace(/\s/g, '')); if (v !== null && isNaN(v)) return toast('Потрібне число', true); } else if (v === '') v = null;
+    const { data, error } = await sb.from('leader_week').upsert({ leader_key: lk, week_start: wks, [f]: v, updated_by: S.user.email, updated_at: new Date().toISOString() }, { onConflict: 'leader_key,week_start' }).select().maybeSingle();
+    if (error) return toast('Не збережено: ' + error.message, true);
+    S.lweek[lk + '|' + wks] = data; toast('Збережено'); draw(); });
+  document.querySelectorAll('[data-lr]').forEach(i => i.onchange = async () => {
+    const [lk, f] = i.dataset.lr.split('|'); const v = Number(i.value.replace(',', '.').replace(/\s/g, ''));
+    if (i.value.trim() === '' || isNaN(v)) return toast('Потрібне число', true);
+    const cur = S.lrates.filter(r => r.leader_key == lk && r.valid_from <= wks).pop() || {};
+    const row = Object.assign({}, cur, { leader_key: lk, valid_from: wks, [f]: v });
+    const { data, error } = await sb.from('leader_rates').upsert(row, { onConflict: 'leader_key,valid_from' }).select().maybeSingle();
+    if (error) return toast('Не збережено: ' + error.message, true);
+    S.lrates = S.lrates.filter(r => !(r.leader_key == lk && r.valid_from == wks)).concat([data]).sort((a, b) => a.valid_from < b.valid_from ? -1 : 1);
+    toast('Ставку змінено з ' + dd(S.wk)); draw(); });
+  if ($('nl')) $('nl').onsubmit = async e => { e.preventDefault();
+    const name = $('nln').value.trim(); if (!name) return;
+    const k = 'L_' + Date.now().toString(36);
+    const { data, error } = await sb.from('leaders').insert({ key: k, name, department: S.dep, sort: S.leaders.length + 1 }).select().maybeSingle();
+    if (error) return toast('Не додано: ' + error.message, true);
+    const base = S.lrates.filter(r => r.leader_key == S.leaders[0]?.key).pop();
+    if (base) { const { data: r } = await sb.from('leader_rates').insert(Object.assign({}, base, { leader_key: k, valid_from: '2025-12-29' })).select().maybeSingle(); if (r) S.lrates.push(r); }
+    S.leaders.push(data); toast('Керівника додано'); draw(); };
 }
 
 // ---------- Доступи ----------
