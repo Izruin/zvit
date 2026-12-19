@@ -32,6 +32,12 @@ header .who{font-size:14px;opacity:.9}
 nav{display:flex;gap:4px;background:var(--p1);padding:0 12px;border-bottom:1px solid var(--line);overflow-x:auto}
 nav a{color:var(--mut);text-decoration:none;padding:12px 14px;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
 nav a.on{color:var(--ink);border-color:var(--acc2)}
+nav a[href='#nalashtuvannia']{margin-left:auto}
+.ths{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.thc{background:var(--p2);border:2px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;text-align:left;min-height:44px}
+.thc.on{border-color:var(--acc2)}
+.thc i{display:flex;height:34px;border-radius:6px;overflow:hidden;margin-bottom:8px}.thc i b{flex:1}
+.thc i b:first-child{flex:2}
 main{max-width:1400px;margin:0 auto;padding:16px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .chip{background:var(--p1);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;min-height:36px;white-space:nowrap}
@@ -123,7 +129,7 @@ button:disabled{opacity:.6}
 </style>
 </head>
 <body>
-<header><h1>Звітність відділу продажів</h1><select id="th" class="th" aria-label="Кольорова тема"><option value="">Ліс</option><option value="ocean">Океан</option><option value="sun">Сонце</option><option value="berry">Ягода</option><option value="mint">М'ята</option></select><span class="who" id="who"></span></header>
+<header><h1>Звітність відділу продажів</h1><span class="who" id="who"></span></header>
 <nav id="nav"></nav>
 <main id="main"><p class="note">Завантаження…</p></main>
 <div class="tip" id="tip"></div><div class="toast" id="toast" role="status"></div>
@@ -150,8 +156,9 @@ const DW = ['нд','пн','вт','ср','чт','пт','сб'];
 
 if (!window.supabase) { document.getElementById('main').innerHTML = '<p class="note">Не завантажилась бібліотека входу. Оновіть сторінку (Ctrl+F5); якщо не допоможе, надішліть скрін.</p>'; throw new Error('supabase-js not loaded'); }
 const sb = window.supabase.createClient(CFG.url, CFG.key);
-{ const th = document.getElementById('th'); th.value = document.documentElement.dataset.th || '';
-  th.onchange = () => { if (th.value) document.documentElement.dataset.th = th.value; else delete document.documentElement.dataset.th; try { localStorage.setItem('zvit-theme', th.value); } catch (e) {} }; }
+const THEMES = [['', 'Ліс', ['#0f1512', '#00895a', '#7fdcaa']], ['ocean', 'Океан', ['#0d1320', '#2f6fe0', '#8cc8ff']], ['sun', 'Сонце', ['#16120d', '#f2a33a', '#ffc66e']],
+  ['berry', 'Ягода', ['#161118', '#c23b6c', '#ff9fc4']], ['mint', "М'ята", ['#121a1c', '#13a89e', '#8ff5e2']]];
+function setTheme(t) { if (t) document.documentElement.dataset.th = t; else delete document.documentElement.dataset.th; try { localStorage.setItem('zvit-theme', t); } catch (e) {} }
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
@@ -242,12 +249,11 @@ function prevDays(dl) {
 }
 
 // ---------- каркас ----------
-const TABS = [['zvit','Звіт'],['analityka','Аналітика'],['zp','ЗП'],['dostup','Доступи']];
+const TABS = [['zvit','Звіт'],['analityka','Аналітика'],['zp','ЗП'],['dostup','Доступи'],['nalashtuvannia','Налаштування']];
 function draw() {
   if (!S.user) return drawLogin();
-  $('who').innerHTML = `${esc(S.me?.name || S.user.email)} · ${esc((ROLES[role()]||'').split(':')[0])} <button id="pw" class="lnk">пароль</button> <button id="out" class="lnk">вийти</button>`;
+  $('who').innerHTML = `${esc(S.me?.name || S.user.email)} · ${esc((ROLES[role()]||'').split(':')[0])} <button id="out" class="lnk">вийти</button>`;
   $('out').onclick = async () => { await sb.auth.signOut(); };
-  $('pw').onclick = drawPassword;
   if (role() == 'none') { $('nav').innerHTML = ''; $('main').innerHTML = `<div class="login"><h2>Доступ ще не надано</h2><p>Ви увійшли як ${esc(S.user.email)}. Попросіть адміністратора призначити вам роль, потім оновіть сторінку.</p></div>`; return; }
   const tabs = TABS.filter(t => (t[0] != 'dostup' || role() == 'admin') && (t[0] != 'zp' || canPay()));
   if (!tabs.some(t => t[0] == S.view)) S.view = 'zvit';
@@ -255,7 +261,7 @@ function draw() {
   $('nav').innerHTML = tabs.map(t => `<a href="#${t[0]}" class="${t[0]==S.view?'on':''}">${t[1]}</a>`).join('') +
     (deps.length > 1 ? `<select id="dep" class="chip" style="margin:6px 0 6px auto" aria-label="Відділ">${deps.map(d => `<option value="${esc(d)}" ${d==S.dep?'selected':''}>${d=='kyiv'?'Київ':d=='prague'?'Прага':esc(d)}</option>`).join('')}</select>` : '');
   if ($('dep')) $('dep').onchange = e => { S.dep = e.target.value; S.mgr = 'all'; draw(); };
-  ({ zvit: drawZvit, analityka: drawAn, zp: drawZp, dostup: drawDost })[S.view]();
+  ({ zvit: drawZvit, analityka: drawAn, zp: drawZp, dostup: drawDost, nalashtuvannia: drawSet })[S.view]();
 }
 function drawLogin() {
   $('nav').innerHTML = ''; $('who').textContent = '';
@@ -525,6 +531,17 @@ function drawZpLead() {
     const base = S.lrates.filter(r => r.leader_key == S.leaders[0]?.key).pop();
     if (base) { const { data: r } = await sb.from('leader_rates').insert(Object.assign({}, base, { leader_key: k, valid_from: '2025-12-29' })).select().maybeSingle(); if (r) S.lrates.push(r); }
     S.leaders.push(data); toast('Керівника додано'); draw(); };
+}
+
+// ---------- Налаштування ----------
+function drawSet() {
+  const cur = document.documentElement.dataset.th || '';
+  $('main').innerHTML = `<div class="card"><h3>Кольорова тема</h3><div class="ths">${THEMES.map(([k, n, c]) => `<button class="thc ${k == cur ? 'on' : ''}" data-th="${k}"><i>${c.map(x => `<b style="background:${x}"></b>`).join('')}</i>${n}</button>`).join('')}</div>
+   <p class="note">Тема зберігається у вашому браузері й не змінюється в інших.</p></div>
+   <form class="card" id="pf" style="margin-top:16px"><h3>Змінити пароль</h3><div class="form" style="margin-top:0"><input id="p1" type="password" autocomplete="new-password" minlength="8" required placeholder="Новий пароль, від 8 символів" aria-label="Новий пароль" style="min-width:16em"><button class="btn">Зберегти пароль</button></div></form>`;
+  document.querySelectorAll('.thc').forEach(b => b.onclick = () => { setTheme(b.dataset.th); drawSet(); });
+  $('pf').onsubmit = async e => { e.preventDefault(); const { error } = await sb.auth.updateUser({ password: $('p1').value });
+    if (error) toast('Не вдалося: ' + error.message, true); else { toast('Пароль змінено'); $('p1').value = ''; } };
 }
 
 // ---------- Доступи ----------
