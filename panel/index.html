@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <script>try{const t=localStorage.getItem('zvit-theme');if(t)document.documentElement.dataset.th=t}catch(e){}</script>
 <title>Звітність відділу продажів</title>
+<link rel="icon" id="fav" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2300895a%22%2F%3E%3Cg%20transform%3D%22rotate%28-24%2032%2032%29%22%3E%3Crect%20x%3D%227%22%20y%3D%2221%22%20width%3D%2244%22%20height%3D%2222%22%20rx%3D%225%22%20fill%3D%22%237a4a22%22%2F%3E%3Cpath%20d%3D%22M12%2027h18M16%2032h24M11%2037h15M34%2027h10M30%2037h12%22%20stroke%3D%22%235a3315%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%2F%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2232%22%20rx%3D%228%22%20ry%3D%2211%22%20fill%3D%22%23f0c98e%22%20stroke%3D%22%235a3315%22%20stroke-width%3D%222%22%2F%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2232%22%20rx%3D%224.6%22%20ry%3D%226.6%22%20fill%3D%22none%22%20stroke%3D%22%23c08a4e%22%20stroke-width%3D%221.6%22%2F%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2232%22%20r%3D%221.6%22%20fill%3D%22%23c08a4e%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -21,6 +22,9 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 .scroll{overflow-x:auto}
+#fsb{position:fixed;bottom:0;z-index:50;overflow-x:auto;overflow-y:hidden;height:18px;display:none;background:color-mix(in srgb,var(--p1) 55%,transparent);backdrop-filter:blur(4px);border-radius:8px 8px 0 0;border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-bottom:0;opacity:.75;transition:opacity .15s;scrollbar-color:var(--mut) transparent}
+#fsb:hover{opacity:1}
+#fsb>div{height:1px}
 a{color:var(--acc2)}
 .demo{background:#1d1a10;color:#e9d9a6;font-size:13px;padding:8px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .demo b{font-weight:600}
@@ -158,7 +162,7 @@ if (!window.supabase) { document.getElementById('main').innerHTML = '<p class="n
 const sb = window.supabase.createClient(CFG.url, CFG.key);
 const THEMES = [['', 'Ліс', ['#0f1512', '#00895a', '#7fdcaa']], ['ocean', 'Океан', ['#0d1320', '#2f6fe0', '#8cc8ff']], ['sun', 'Сонце', ['#16120d', '#f2a33a', '#ffc66e']],
   ['berry', 'Ягода', ['#161118', '#c23b6c', '#ff9fc4']], ['mint', "М'ята", ['#121a1c', '#13a89e', '#8ff5e2']]];
-function setTheme(t) { if (t) document.documentElement.dataset.th = t; else delete document.documentElement.dataset.th; try { localStorage.setItem('zvit-theme', t); } catch (e) {} }
+function setTheme(t) { if (t) document.documentElement.dataset.th = t; else delete document.documentElement.dataset.th; try { localStorage.setItem('zvit-theme', t); } catch (e) {} setFav(); }
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
@@ -584,6 +588,42 @@ sb.auth.onAuthStateChange((ev, session) => {
   setTimeout(() => (u ? loadAll().catch(e => { $('main').innerHTML = `<div class="login"><h2>Не вдалося завантажити дані</h2><p class="note">${esc(e.message || e)}</p></div>`; }) : draw()), 0);
 });
 }
+// Плаваюча смуга горизонтальної прокрутки: завжди внизу екрана, поки таблиця ширша за екран і її низ не видно.
+(function () {
+  const bar = document.createElement('div'); bar.id = 'fsb'; bar.innerHTML = '<div></div>'; document.body.appendChild(bar);
+  const inner = bar.firstChild; let tgt = null, q = 0;
+  function pick() {
+    const H = innerHeight;
+    for (const el of document.querySelectorAll('.scroll')) {
+      if (el.scrollWidth - el.clientWidth < 4) continue;
+      const r = el.getBoundingClientRect();
+      if (r.top < H - 60 && r.bottom > H) return el;
+    }
+    return null;
+  }
+  function sync() {
+    q = 0; const el = pick();
+    if (el !== tgt) { if (tgt) tgt.removeEventListener('scroll', fromT); tgt = el; if (el) el.addEventListener('scroll', fromT, { passive: true }); }
+    if (!el) { bar.style.display = 'none'; return; }
+    const r = el.getBoundingClientRect();
+    bar.style.display = 'block'; bar.style.left = r.left + 'px'; bar.style.width = el.clientWidth + 'px';
+    inner.style.width = el.scrollWidth + 'px';
+    if (Math.abs(bar.scrollLeft - el.scrollLeft) > 1) bar.scrollLeft = el.scrollLeft;
+  }
+  function fromT() { if (tgt && Math.abs(bar.scrollLeft - tgt.scrollLeft) > 1) bar.scrollLeft = tgt.scrollLeft; }
+  bar.addEventListener('scroll', () => { if (tgt && Math.abs(bar.scrollLeft - tgt.scrollLeft) > 1) tgt.scrollLeft = bar.scrollLeft; }, { passive: true });
+  const later = () => { if (!q) q = requestAnimationFrame(sync); };
+  addEventListener('scroll', later, { passive: true }); addEventListener('resize', later);
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+  later();
+})();
+// Значок вкладки (поліно) на тлі кольору обраної теми.
+function setFav() {
+  const c = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() || '#00895a';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${c}"/><g transform="rotate(-24 32 32)"><rect x="7" y="21" width="44" height="22" rx="5" fill="#7a4a22"/><path d="M12 27h18M16 32h24M11 37h15M34 27h10M30 37h12" stroke="#5a3315" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="50" cy="32" rx="8" ry="11" fill="#f0c98e" stroke="#5a3315" stroke-width="2"/><ellipse cx="50" cy="32" rx="4.6" ry="6.6" fill="none" stroke="#c08a4e" stroke-width="1.6"/><circle cx="50" cy="32" r="1.6" fill="#c08a4e"/></g></svg>`;
+  document.getElementById('fav').href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+setFav();
 </script>
 </body>
 </html>
