@@ -94,10 +94,12 @@ const fmt=n=>String(Math.round(n*1000)/1000).replace(".",",");
 // Дані від бота: ?p=<base64url JSON> {n:ім'я, p:префікс, d:[дати], v:{дата:{a:[значення в порядку F], s:графік, n:версія}}}
 let P={n:"",p:"",d:[],v:{}};
 try{const q=new URLSearchParams(location.search).get("p");if(q){P=Object.assign(P,JSON.parse(decodeURIComponent(escape(atob(q.replace(/-/g,"+").replace(/_/g,"/"))))))}}catch(e){}
-if(!P.d.length){const t=new Date(),y=new Date(Date.now()-864e5),iso=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");P.d=[iso(t),iso(y)]}
+// Дати рахуємо тут, за київським часом, а не беремо з кнопки: кнопка могла бути надіслана вчора
+{const kyiv=ms=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Kyiv",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(ms));
+ const t=kyiv(Date.now());let y=kyiv(Date.now()-864e5);if(y===t)y=kyiv(Date.now()-2*864e5);P.d=[t,y]}
 if(P.n)$("title").textContent="Денний звіт: "+P.p+" "+P.n;
 if(!inTg)$("nottg").hidden=false;
-$("date").innerHTML=P.d.map((d,i)=>`<option value="${esc(d)}">${esc(d.split("-").reverse().join("."))}${i?" (вчора)":" (сьогодні)"}${P.v[d]?" · надіслано, версія "+esc(P.v[d].n):""}</option>`).join("");
+$("date").innerHTML=P.d.map((d,i)=>`<option value="${esc(d)}">${esc(d.split("-").reverse().join("."))}${i?" (ВЧОРА)":" (сьогодні)"}${P.v[d]?" · надіслано, версія "+esc(P.v[d].n):""}</option>`).join("");
 $("fields").innerHTML=F.map(f=>f.g?`<div class="grp">${f.g}</div>`:`<div class="row"><label for="f_${f.k}">${f.l}<span class="hint" id="h_${f.k}">${f.h||""}</span></label><input id="f_${f.k}" inputmode="decimal" autocomplete="off"></div>`).join("");
 let sched=null;
 const setS=v=>{sched=v;$("g_yes").setAttribute("aria-pressed",v===true);$("g_no").setAttribute("aria-pressed",v===false);check()};
@@ -141,7 +143,7 @@ $("zero").addEventListener("click",()=>{FK.forEach(k=>{if($("f_"+k).value.trim()
 $("f").addEventListener("submit",e=>{e.preventDefault();send()});
 if(inTg){tg.ready();tg.expand();tg.MainButton.onClick(send)}
 load($("date").value);
-$("ver").textContent="Форма v4 · "+(tg&&tg.platform||"?")+(inTg?"":" · не Telegram");
+$("ver").textContent="Форма v5 · "+(tg&&tg.platform||"?")+(inTg?"":" · не Telegram");
 }
 </script>
 </body>
